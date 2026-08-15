@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/OWNER/website-legal-pages/security/advisories/new
+    about: Please report privately, not as a public issue. See SECURITY.md.
+  - name: Question or idea
+    url: https://github.com/OWNER/website-legal-pages/discussions
+    about: For anything that is not a bug or a concrete change request.
+  - name: Legal advice
+    url: https://www.americanbar.org/groups/legal_services/flh-home/
+    about: This project generates drafts and cannot advise you. Please talk to a lawyer.

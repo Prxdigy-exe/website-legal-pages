@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (py${{ matrix.python }} / ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the floor claimed in README; 3.13 catches deprecations early.
+        # Windows is in the matrix because date formatting and path handling
+        # have both broken there before.
+        os: [ubuntu-latest]
+        python: ["3.9", "3.11", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: python -m pytest tests -q
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff
+      - run: ruff check scripts tests
+
+  no-dependencies:
+    name: scripts import stdlib only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Assert no third-party imports
+        # The zero-dependency guarantee in README and SECURITY.md is load-bearing;
+        # enforce it rather than trusting review to catch a stray import.
+        run: |
+          python - <<'PY'
+          import ast, pathlib, sys
+          stdlib = set(sys.stdlib_module_names)
+          bad = []
+          for path in pathlib.Path("scripts").rglob("*.py"):
+              tree = ast.parse(path.read_text())
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Import):
+                      mods = [a.name for a in node.names]
+                  elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                      mods = [node.module or ""]
+                  else:
+                      continue
+                  for m in mods:
+                      root = m.split(".")[0]
+                      if root and root not in stdlib:
+                          bad.append(f"{path}: {m}")
+          if bad:
+              print("Third-party imports found in scripts/:")
+              print("\n".join(bad))
+              sys.exit(1)
+          print("scripts/ imports stdlib only")
+          PY
+
+  smoke:
+    name: end-to-end on the example fixture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Scan, score, render
+        run: |
+          python scripts/scan_site.py --dir examples/broken-site --audit --out /tmp/scan.json
+          python scripts/build_pages.py --audit /tmp/scan.json --out /tmp/report.html
+          python - <<'PY'
+          import json, pathlib, sys
+          scan = json.load(open("/tmp/scan.json"))
+          html = pathlib.Path("/tmp/report.html").read_text()
+          # The example fixture is deliberately terrible; if it ever scores well
+          # the detection logic has silently broken.
+          assert scan["score"]["total"] < 60, scan["score"]
+          assert any(f["severity"] == "critical" for f in scan["findings"])
+          assert "{{" not in html, "unfilled template token in report"
+          print("smoke ok:", scan["score"])
+          PY
+
+  generated-pages-are-accessible:
+    name: our own output passes our own checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Render then self-check
+        # Shipping an inaccessible accessibility statement would be the one
+        # unforgivable failure for this project, so it is a CI gate.
+        run: |
+          mkdir -p /tmp/pages && cp examples/legal/*.md /tmp/pages/
+          python scripts/build_pages.py /tmp/pages --site "Example Co"
+          rm /tmp/pages/*.md
+          python scripts/scan_site.py --dir /tmp/pages --a11y-only --out /tmp/a11y.json
+          python - <<'PY'
+          import json, sys
+          data = json.load(open("/tmp/a11y.json"))
+          bad = []
+          for page in data["accessibility_all_pages"]:
+              blocking = [i for i in page["issues"]
+                          if i["severity"] in ("critical", "serious")]
+              if blocking:
+                  bad.append((page["url"], [i["code"] for i in blocking]))
+          if bad:
+              for url, codes in bad:
+                  print(f"{url}: {codes}")
+              sys.exit("generated pages have blocking accessibility failures")
+          print(f"{len(data['accessibility_all_pages'])} generated pages clean")
+          PY

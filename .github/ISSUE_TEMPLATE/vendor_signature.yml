@@ -1,0 +1,59 @@
+name: Missing vendor signature
+description: The scanner did not detect a tracker, booking tool, chat widget, or other third party
+labels: [vendor-signature, good first issue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful small contribution to the project, and it is usually a
+        two-line change plus a test — consider opening a PR directly. See CONTRIBUTING.md.
+  - type: input
+    id: vendor
+    attributes:
+      label: Vendor name
+      description: As a customer would recognise it, e.g. "Vagaro", "Podium"
+    validations: { required: true }
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Embed snippet or script URL
+      description: The actual code that appears on a site using it. Redact any account IDs.
+      render: html
+    validations: { required: true }
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: >
+        This has consequences: `advertising` triggers "sale/share" findings under state
+        privacy law, `a11y-overlay` triggers the overlay warning.
+      options:
+        - analytics
+        - advertising
+        - session-recording
+        - payments
+        - booking
+        - ordering
+        - chat
+        - email-marketing
+        - crm
+        - sms
+        - security
+        - fonts
+        - media
+        - maps
+        - reviews
+        - cmp
+        - a11y-overlay
+        - platform
+        - tag-manager
+        - cdn
+    validations: { required: true }
+  - type: input
+    id: data
+    attributes:
+      label: What data does it receive?
+      description: >
+        Plain language — this text goes verbatim into someone's privacy policy.
+        e.g. "Name, email, phone, appointment details"
+    validations: { required: true }

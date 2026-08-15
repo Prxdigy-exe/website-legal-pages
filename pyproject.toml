@@ -1,0 +1,38 @@
+# The scripts are deliberately dependency-free and are run directly, not
+# installed. This file exists to configure the dev tooling, not to package.
+
+[project]
+name = "website-legal-pages"
+version = "1.0.0"
+description = "Claude skill that builds and audits website privacy, terms, and accessibility pages"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/OWNER/website-legal-pages"
+Issues = "https://github.com/OWNER/website-legal-pages/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = ["network: touches the network; deselected by default in CI"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "C4", "SIM", "RUF"]
+ignore = [
+  "E501",    # line length is enforced by the formatter, not the linter
+  "UP038",   # isinstance tuple form is clearer here
+  "SIM108",  # ternaries are not always more readable
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E731"]

@@ -1,0 +1,10 @@
+# Default reviewer for everything.
+*                        @OWNER
+
+# Areas where a wrong merge has outsized consequences:
+# reference material shapes documents real businesses publish, and the two
+# scripts sit on the trust boundary described in SECURITY.md.
+/references/             @OWNER
+/scripts/scan_site.py    @OWNER
+/scripts/build_pages.py  @OWNER
+/SECURITY.md             @OWNER

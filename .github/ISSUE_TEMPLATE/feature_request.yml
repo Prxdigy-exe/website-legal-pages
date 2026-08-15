@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a capability, check, industry profile, or jurisdiction
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today? Concrete situations beat abstract capabilities.
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you have in mind
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Scanner detection
+        - Accessibility checks
+        - Audit scoring or report
+        - Generated document quality
+        - New industry profile
+        - New jurisdiction in the law matrix
+        - Developer experience / tooling
+        - Other
+    validations: { required: true }
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: >
+        Required for anything asserting a legal requirement — statute, regulator guidance,
+        or a named decision. Optional otherwise.

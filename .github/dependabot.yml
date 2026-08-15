@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The project has no runtime dependencies by design, so the only supply chain
+  # to keep current is GitHub Actions itself.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"

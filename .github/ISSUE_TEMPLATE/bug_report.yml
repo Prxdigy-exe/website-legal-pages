@@ -1,0 +1,57 @@
+name: Bug report
+description: Something behaves incorrectly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **False findings are the highest-priority bugs in this
+        project** — if the scanner reported something that is not true about a site,
+        please say so explicitly, because those get sent to strangers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did the tool do?
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of bug
+      options:
+        - False positive (reported something that is not true)
+        - False negative (missed something real)
+        - Crash or error
+        - Wrong or corrupted output (HTML, Markdown, JSON)
+        - Incorrect legal or accessibility reference material
+        - Other
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: >
+        The exact command, and a minimal HTML snippet that triggers it if you can produce
+        one. A public URL is fine too. Please do not paste client data.
+      render: shell
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`python3 scripts/scan_site.py --version` and your Python version"
+    validations: { required: true }
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: I am on the latest `main`
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md)
+          required: true

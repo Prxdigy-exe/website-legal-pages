@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal &amp; Accessibility Review — {{SITE}}</title>
+<style>
+  :root {
+    --ink: #16181c; --ink-soft: #4d535c; --bg: #ffffff; --bg-soft: #f4f6f9;
+    --rule: #dbdfe5; --accent: #14448f; --focus: #0b57d0;
+    --critical: #b3261e; --high: #a34a00; --medium: #7a5c00; --low: #3c5a3c;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #e9ebee; --ink-soft: #b0b6c0; --bg: #131519; --bg-soft: #1c1f25;
+      --rule: #32373f; --accent: #8fb4f5; --focus: #8ab4f8;
+      --critical: #f2836f; --high: #e5a25c; --medium: #ddc46a; --low: #8fbe8f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #e9ebee; --ink-soft: #b0b6c0; --bg: #131519; --bg-soft: #1c1f25;
+    --rule: #32373f; --accent: #8fb4f5; --focus: #8ab4f8;
+    --critical: #f2836f; --high: #e5a25c; --medium: #ddc46a; --low: #8fbe8f;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 1rem; line-height: 1.6;
+  }
+  .skip { position: absolute; left: -9999px; background: var(--accent); color: #fff;
+          padding: .75rem 1.25rem; z-index: 10; text-decoration: none; font-weight: 600; }
+  .skip:focus { left: 0; top: 0; }
+  :where(a, button, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  header.top { border-bottom: 1px solid var(--rule); padding-bottom: 1.75rem; margin-bottom: 2rem; }
+  .eyebrow { font-size: .8125rem; letter-spacing: .09em; text-transform: uppercase;
+             color: var(--accent); font-weight: 700; margin: 0 0 .5rem; }
+  h1 { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.25rem); line-height: 1.15; margin: 0 0 .5rem; }
+  .sub { color: var(--ink-soft); margin: 0; }
+
+  h2 { font-size: 1.3rem; margin: 3rem 0 1rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.05rem; margin: 0 0 .5rem; line-height: 1.3; }
+  p { margin: 0 0 .875rem; }
+  a { color: var(--accent); }
+  code { font-family: var(--mono); font-size: .875em; background: var(--bg-soft);
+         padding: .1em .35em; border-radius: .25rem; overflow-wrap: anywhere; }
+
+  .scorewrap { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;
+               background: var(--bg-soft); border: 1px solid var(--rule);
+               border-radius: .625rem; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .total { font-size: 3.25rem; font-weight: 700; line-height: 1; margin: 0; }
+  .total span { font-size: 1.25rem; font-weight: 500; color: var(--ink-soft); }
+  .band { display: inline-block; margin-top: .5rem; padding: .2rem .7rem;
+          border: 1px solid currentColor; border-radius: 2rem; font-size: .8125rem;
+          font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .band.critical, .band.poor { color: var(--critical); }
+  .band.needs-work { color: var(--high); }
+  .band.solid, .band.strong { color: var(--low); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+           gap: .75rem; flex: 1 1 22rem; }
+  .card { background: var(--bg); border: 1px solid var(--rule); border-radius: .5rem;
+          padding: .875rem; text-align: center; }
+  .card .num { font-size: 1.6rem; font-weight: 700; margin: 0; line-height: 1; }
+  .card .num span { font-size: .8rem; font-weight: 500; color: var(--ink-soft); }
+  .card .lbl { font-size: .8125rem; color: var(--ink-soft); margin: .35rem 0 0; }
+
+  .finding { border: 1px solid var(--rule); border-left: 5px solid var(--rule);
+             border-radius: .375rem; padding: 1.125rem 1.25rem; margin-bottom: 1rem;
+             background: var(--bg); }
+  .finding.sev-critical { border-left-color: var(--critical); }
+  .finding.sev-high, .finding.sev-serious { border-left-color: var(--high); }
+  .finding.sev-medium, .finding.sev-moderate { border-left-color: var(--medium); }
+  .finding.sev-low, .finding.sev-minor, .finding.sev-note { border-left-color: var(--low); }
+  .finding p:last-child { margin-bottom: 0; }
+  .finding .meta { color: var(--ink-soft); font-size: .875rem; }
+  .pill { display: inline-block; font-size: .6875rem; font-weight: 700; letter-spacing: .06em;
+          border: 1px solid currentColor; border-radius: 2rem; padding: .1rem .5rem;
+          vertical-align: .12em; margin-right: .4rem; }
+  .sev-critical .pill { color: var(--critical); }
+  .sev-high .pill, .sev-serious .pill { color: var(--high); }
+  .sev-medium .pill, .sev-moderate .pill { color: var(--medium); }
+  .sev-low .pill, .sev-minor .pill, .sev-note .pill { color: var(--low); }
+  .finding ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+
+  .table-scroll { overflow-x: auto; margin-bottom: 1.5rem; }
+  table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: .9375rem; }
+  caption { text-align: left; color: var(--ink-soft); font-size: .875rem; padding-bottom: .5rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem;
+           border-bottom: 1px solid var(--rule); }
+  th { background: var(--bg-soft); font-weight: 650; }
+
+  .note { background: var(--bg-soft); border: 1px solid var(--rule); border-radius: .5rem;
+          padding: 1.125rem 1.25rem; color: var(--ink-soft); font-size: .9375rem; }
+  footer.bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule);
+                  color: var(--ink-soft); font-size: .9375rem; }
+  ul.tight { margin: 0 0 1rem; padding-left: 1.25rem; }
+  @media print {
+    body { font-size: 10.5pt; }
+    .skip { display: none; }
+    .finding { break-inside: avoid; }
+    h2 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Legal &amp; accessibility review</p>
+  <h1>{{SITE}}</h1>
+  <p class="sub">Reviewed {{DATE}} · public pages only</p>
+</header>
+
+<main id="main">
+
+  <section aria-labelledby="summary-h">
+    <h2 id="summary-h" style="border-top:0;padding-top:0;margin-top:0">Summary</h2>
+    <div class="scorewrap">
+      <div>
+        <p class="total">{{TOTAL}}<span>/100</span></p>
+        <p class="band {{BAND_CLASS}}">{{BAND}}</p>
+      </div>
+      <div class="cards">{{CARDS}}</div>
+    </div>
+    <p>The highest-impact issues found:</p>
+    <ul class="tight">{{HEADLINES}}</ul>
+  </section>
+
+  <section aria-labelledby="scope-h">
+    <h2 id="scope-h">What we checked</h2>
+    <p>We reviewed the publicly available pages listed below for three things: whether the
+       site has a privacy policy, terms, and an accessibility statement; whether those
+       documents accurately describe this business and the tools the site actually runs;
+       and whether the pages meet automated accessibility checks.</p>
+    <ul class="tight">{{PAGES}}</ul>
+    <p class="note">{{A11Y_NOTE}}</p>
+  </section>
+
+  <section aria-labelledby="findings-h">
+    <h2 id="findings-h">Findings</h2>
+    {{FINDINGS}}
+  </section>
+
+  <section aria-labelledby="a11y-h">
+    <h2 id="a11y-h">Accessibility</h2>
+    {{A11Y}}
+  </section>
+
+  <section aria-labelledby="tp-h">
+    <h2 id="tp-h">Third-party tools detected</h2>
+    <p>Each of these receives data about visitors and should appear in the site's privacy
+       policy.</p>
+    {{THIRD_PARTIES}}
+  </section>
+
+</main>
+
+<footer class="bottom">
+  <p><strong>Scope and limits.</strong> This review covers publicly accessible pages at a
+     single point in time. It is not a legal opinion and not a substitute for review by a
+     qualified attorney. Automated accessibility testing detects only a portion of possible
+     issues; manual keyboard and screen reader testing is required for a complete picture.</p>
+  <p>US website accessibility exposure arises from private lawsuits and demand letters, not
+     government fines, for private businesses. State privacy regulators do assess civil
+     penalties. Nothing here should be read as a claim that any authority has taken or is
+     taking action.</p>
+</footer>
+
+</div>
+</body>
+</html>

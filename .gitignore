@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.DS_Store
+*.tmp
+
+# Scan output and generated client work never belongs in version control:
+# it contains third-party site data and, in BUILD mode, client business details.
+scan.json
+batch.json
+/legal/
+/audit/
+*.scan.json
