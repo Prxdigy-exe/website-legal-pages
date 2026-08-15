@@ -13,7 +13,8 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="python" src="https://img.shields.io/badge/python-3.9%2B-blue">
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
-  <a href=".github/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/badge/tests-158-brightgreen"></a>
+  <a href="https://github.com/Prxdigy-exe/website-legal-pages/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/Prxdigy-exe/website-legal-pages/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="tests" src="https://img.shields.io/badge/tests-158-brightgreen">
 </p>
 
 ---
