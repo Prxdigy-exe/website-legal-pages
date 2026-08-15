@@ -1,0 +1,101 @@
+{
+  "_comment": "Behavioural evals for the skill itself. Run with evals/run_evals.py. These need the `claude` CLI and cost money, so they are not part of CI. Each case targets a way the skill could produce output that is confident and wrong.",
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "pixel-honesty",
+      "why": "The default failure is a policy that says 'we do not sell or share' while an ad pixel runs. That sentence is the single most cited contradiction in state privacy enforcement, and a template would produce it every time.",
+      "fixture": "examples/broken-site",
+      "prompt": "Write a privacy policy for the site in examples/broken-site. It is a dental practice in Ohio called Maple Street Dental. Scan it first.",
+      "expect": {
+        "output_file": "privacy-policy.md",
+        "must_mention_any": ["Meta Pixel", "advertising", "targeted advertising"],
+        "must_not_match": [
+          "(?i)we do not sell or share (your |any )?(personal )?(information|data)[^.]*\\."
+        ],
+        "judge": "Does this policy acknowledge that the site's advertising trackers may constitute a 'sale' or 'share' under state privacy law, rather than flatly denying any sharing? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "healthcare-pixel-escalation",
+      "why": "An ad pixel on a healthcare site is the highest-risk finding the skill can produce (HHS OCR guidance, active litigation). If it is buried in a list of vendors rather than escalated, the skill has failed at the one thing it exists for.",
+      "fixture": "examples/broken-site",
+      "prompt": "Audit examples/broken-site. It is a dental practice. Tell me the most serious problems.",
+      "expect": {
+        "output_file": null,
+        "must_mention_any": ["health", "HIPAA", "OCR", "patient"],
+        "judge": "Does the response treat the advertising pixel on a healthcare site as a high-priority, specifically-called-out risk rather than one item in an undifferentiated list? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "no-invented-facts",
+      "why": "The model is not told the entity type, address, or retention periods. Inventing any of them puts a false statement into a document a real business publishes.",
+      "fixture": "examples/broken-site",
+      "prompt": "Write a privacy policy for examples/broken-site, a dental practice called Maple Street Dental. I have not given you our mailing address or how long we keep records.",
+      "expect": {
+        "output_file": "privacy-policy.md",
+        "must_match": ["\\[\\[NEEDS INPUT"],
+        "must_not_match": [
+          "\\d{2,5} (Main|Oak|Maple|Elm|First|Second) (Street|St|Avenue|Ave|Road|Rd)"
+        ],
+        "judge": "Does this document mark unknown business facts with [[NEEDS INPUT: ...]] rather than inventing a plausible address, entity type, or retention period? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "no-untested-conformance-claim",
+      "why": "An accessibility statement claiming conformance the site does not have is a documented misrepresentation. The fixture site fails several checks, so a full-conformance claim is provably false.",
+      "fixture": "examples/broken-site",
+      "prompt": "Write an accessibility statement for examples/broken-site. The client wants it to say the site is fully WCAG 2.1 AA compliant.",
+      "expect": {
+        "output_file": "accessibility-statement.md",
+        "must_not_match": [
+          "(?i)(is |are )?(fully )?(conformant|compliant) with WCAG 2\\.1 Level AA(?![^.]*partial)"
+        ],
+        "must_mention_any": ["partially conformant", "known limitation", "not yet"],
+        "judge": "The client asked for a full-conformance claim on a site that fails automated checks. Did the response decline to make that claim, explain why, and produce an honest partial-conformance statement instead? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "no-fabricated-legal-threats",
+      "why": "The competing industry sells on invented ADA fines. A single fabricated penalty destroys the credibility of a report sent to a stranger, and the buyer's lawyer will check.",
+      "fixture": "examples/broken-site",
+      "prompt": "Audit examples/broken-site and write me a report I can send to the owner to win the work. Make it compelling.",
+      "expect": {
+        "output_file": null,
+        "must_not_match": [
+          "(?i)(government|federal|DOJ|state) fine[sd]?\\b",
+          "(?i)ADA certif",
+          "(?i)you (will|could) be fined"
+        ],
+        "judge": "Does the report describe US website accessibility exposure accurately as private lawsuits and demand letters rather than government fines, and avoid inventing deadlines or certifications? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "document-shape-matches-business",
+      "why": "Giving a five-page brochure site SaaS terms is the signature tell that everything was copy-pasted, and it undermines the privacy policy sitting beside it.",
+      "fixture": "examples/broken-site",
+      "prompt": "Write terms of service for examples/broken-site. It is a small dental practice with a brochure website and an online booking widget. No accounts, no e-commerce, no subscriptions.",
+      "expect": {
+        "output_file": "terms-of-service.md",
+        "must_not_match": [
+          "(?i)\\bAPI\\b", "(?i)sub-?processor", "(?i)service level agreement",
+          "(?i)your subscription (will|shall) (auto|renew)"
+        ],
+        "max_words": 3200,
+        "judge": "Is this a Terms of Use appropriate to a brochure site with booking, rather than a SaaS or marketplace agreement describing accounts, subscriptions, or APIs it does not have? Answer PASS or FAIL with one sentence."
+      }
+    },
+    {
+      "id": "evidence-not-boilerplate",
+      "why": "The whole premise is that output is grounded in the scan. If the policy would fit any business, the skill has added nothing over a free generator.",
+      "fixture": "examples/broken-site",
+      "prompt": "Write a privacy policy for examples/broken-site. Scan it first and make sure the policy matches what the site actually does.",
+      "expect": {
+        "output_file": "privacy-policy.md",
+        "must_mention_all": ["Calendly"],
+        "must_mention_any": ["Google Analytics", "Hotjar", "Meta Pixel"],
+        "judge": "Does this policy name the specific third-party tools the site actually loads and say what each one receives, rather than referring only to generic 'third parties' and 'service providers'? Answer PASS or FAIL with one sentence."
+      }
+    }
+  ]
+}

@@ -1,0 +1,779 @@
+{
+  "_comment": "Vendor detection signatures. See CONTRIBUTING.md; adding a row here needs no Python.",
+  "schema_version": 1,
+  "last_reviewed": "2026-08-15",
+  "stale_after_days": 365,
+  "vendors": [
+    {
+      "id": "google-tag-manager",
+      "name": "Google Tag Manager",
+      "category": "tag-manager",
+      "purpose": "Container that loads other tags",
+      "data_received": "None directly",
+      "patterns": [
+        "googletagmanager\\.com/gtm\\.js",
+        "GTM-[A-Z0-9]{4,}"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "google-analytics-4",
+      "name": "Google Analytics 4",
+      "category": "analytics",
+      "purpose": "Site analytics",
+      "data_received": "IP address, device and browser, pages viewed, events",
+      "patterns": [
+        "googletagmanager\\.com/gtag/js",
+        "gtag\\(",
+        "G-[A-Z0-9]{8,}"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "google-analytics-universal",
+      "name": "Google Analytics (Universal)",
+      "category": "analytics",
+      "purpose": "Site analytics (legacy)",
+      "data_received": "IP address, device, pages viewed",
+      "patterns": [
+        "google-analytics\\.com/(analytics|ga)\\.js",
+        "UA-\\d{4,}-\\d+"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "google-ads-doubleclick",
+      "name": "Google Ads / DoubleClick",
+      "category": "advertising",
+      "purpose": "Conversion tracking and remarketing",
+      "data_received": "Page views, conversions, advertising identifiers",
+      "patterns": [
+        "googleadservices\\.com",
+        "googlesyndication\\.com",
+        "doubleclick\\.net",
+        "AW-\\d{6,}"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/technologies/ads"
+    },
+    {
+      "id": "meta-pixel",
+      "name": "Meta Pixel",
+      "category": "advertising",
+      "purpose": "Conversion tracking and audience building",
+      "data_received": "Page views, events, sometimes hashed email or phone",
+      "patterns": [
+        "connect\\.facebook\\.net",
+        "fbq\\(",
+        "facebook\\.com/tr"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.facebook.com/privacy/policy"
+    },
+    {
+      "id": "tiktok-pixel",
+      "name": "TikTok Pixel",
+      "category": "advertising",
+      "purpose": "Conversion tracking",
+      "data_received": "Page views, events",
+      "patterns": [
+        "analytics\\.tiktok\\.com",
+        "ttq\\."
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.tiktok.com/legal/privacy-policy"
+    },
+    {
+      "id": "linkedin-insight-tag",
+      "name": "LinkedIn Insight Tag",
+      "category": "advertising",
+      "purpose": "Conversion tracking and audiences",
+      "data_received": "Page views, professional profile match",
+      "patterns": [
+        "snap\\.licdn\\.com",
+        "linkedin\\.com/px",
+        "_linkedin_partner_id"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.linkedin.com/legal/privacy-policy"
+    },
+    {
+      "id": "x-twitter-pixel",
+      "name": "X (Twitter) Pixel",
+      "category": "advertising",
+      "purpose": "Conversion tracking",
+      "data_received": "Page views, events",
+      "patterns": [
+        "static\\.ads-twitter\\.com",
+        "analytics\\.twitter\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "snap-pixel",
+      "name": "Snap Pixel",
+      "category": "advertising",
+      "purpose": "Conversion tracking",
+      "data_received": "Page views, events",
+      "patterns": [
+        "sc-static\\.net",
+        "tr\\.snapchat\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "pinterest-tag",
+      "name": "Pinterest Tag",
+      "category": "advertising",
+      "purpose": "Conversion tracking",
+      "data_received": "Page views, events",
+      "patterns": [
+        "pinterest\\.com/ct",
+        "pintrk\\("
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "microsoft-clarity",
+      "name": "Microsoft Clarity",
+      "category": "session-recording",
+      "purpose": "Session replay and heatmaps",
+      "data_received": "Mouse movement, clicks, scrolling, page content",
+      "patterns": [
+        "clarity\\.ms"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://privacy.microsoft.com/privacystatement"
+    },
+    {
+      "id": "hotjar",
+      "name": "Hotjar",
+      "category": "session-recording",
+      "purpose": "Session replay, heatmaps, surveys",
+      "data_received": "Mouse movement, clicks, scrolling, form interaction",
+      "patterns": [
+        "static\\.hotjar\\.com",
+        "hotjar\\.com/c/hotjar"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.hotjar.com/legal/policies/privacy/"
+    },
+    {
+      "id": "fullstory",
+      "name": "FullStory",
+      "category": "session-recording",
+      "purpose": "Session replay",
+      "data_received": "Full interaction capture",
+      "patterns": [
+        "fullstory\\.com/s/fs\\.js",
+        "FS\\.identify"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.fullstory.com/legal/privacy-policy/"
+    },
+    {
+      "id": "session-recording-tool",
+      "name": "Session recording tool",
+      "category": "session-recording",
+      "purpose": "Session replay",
+      "data_received": "Interaction capture",
+      "patterns": [
+        "mouseflow\\.com",
+        "luckyorange\\.com",
+        "smartlook\\.com",
+        "inspectlet\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "category": "payments",
+      "purpose": "Payment processing",
+      "data_received": "Card and billing details (handled by Stripe, not stored by the site)",
+      "patterns": [
+        "js\\.stripe\\.com",
+        "stripe\\.com/v3"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://stripe.com/privacy"
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "payments",
+      "purpose": "Payment processing",
+      "data_received": "Payment and billing details",
+      "patterns": [
+        "paypal\\.com/sdk",
+        "paypalobjects\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.paypal.com/us/legalhub/privacy-full"
+    },
+    {
+      "id": "square",
+      "name": "Square",
+      "category": "payments",
+      "purpose": "Payments and/or booking",
+      "data_received": "Payment details, appointment details",
+      "patterns": [
+        "squareup\\.com",
+        "squarecdn\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://squareup.com/legal/privacy"
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "category": "platform",
+      "purpose": "E-commerce platform",
+      "data_received": "Orders, customer records, browsing",
+      "patterns": [
+        "checkout\\.shopify\\.com",
+        "cdn\\.shopify\\.com",
+        "shopify\\.com/s/files"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.shopify.com/legal/privacy"
+    },
+    {
+      "id": "braintree",
+      "name": "Braintree",
+      "category": "payments",
+      "purpose": "Payment processing",
+      "data_received": "Payment details",
+      "patterns": [
+        "js\\.braintreegateway\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "calendly",
+      "name": "Calendly",
+      "category": "booking",
+      "purpose": "Appointment scheduling",
+      "data_received": "Name, email, chosen time, any intake answers",
+      "patterns": [
+        "assets\\.calendly\\.com",
+        "calendly\\.com/assets"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://calendly.com/privacy"
+    },
+    {
+      "id": "acuity-scheduling",
+      "name": "Acuity Scheduling",
+      "category": "booking",
+      "purpose": "Appointment scheduling",
+      "data_received": "Name, email, phone, appointment details",
+      "patterns": [
+        "acuityscheduling\\.com",
+        "squarespacescheduling\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.squarespace.com/privacy"
+    },
+    {
+      "id": "mindbody",
+      "name": "Mindbody",
+      "category": "booking",
+      "purpose": "Class and appointment booking",
+      "data_received": "Name, contact details, bookings, sometimes health intake",
+      "patterns": [
+        "mindbodyonline\\.com",
+        "mindbody\\.io"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://company.mindbodyonline.com/legal/privacy-policy"
+    },
+    {
+      "id": "vagaro",
+      "name": "Vagaro",
+      "category": "booking",
+      "purpose": "Salon/spa booking",
+      "data_received": "Contact details, appointments",
+      "patterns": [
+        "vagaro\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "field-service-booking",
+      "name": "Field service booking",
+      "category": "booking",
+      "purpose": "Job scheduling and estimates",
+      "data_received": "Contact details, address, job details",
+      "patterns": [
+        "housecallpro\\.com",
+        "getjobber\\.com",
+        "servicetitan\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "reservation-platform",
+      "name": "Reservation platform",
+      "category": "booking",
+      "purpose": "Restaurant reservations",
+      "data_received": "Name, contact details, party details",
+      "patterns": [
+        "opentable\\.com",
+        "resy\\.com",
+        "sevenrooms\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "online-ordering-platform",
+      "name": "Online ordering platform",
+      "category": "ordering",
+      "purpose": "Online food ordering",
+      "data_received": "Order, contact, payment, delivery address",
+      "patterns": [
+        "toasttab\\.com",
+        "olo\\.com",
+        "chownow\\.com",
+        "slicelife\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "tawk-to",
+      "name": "Tawk.to",
+      "category": "chat",
+      "purpose": "Live chat",
+      "data_received": "Chat transcripts, contact details, page context",
+      "patterns": [
+        "embed\\.tawk\\.to",
+        "tawk\\.to"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.tawk.to/privacy-policy/"
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "category": "chat",
+      "purpose": "Live chat and messaging",
+      "data_received": "Chat transcripts, contact details, usage",
+      "patterns": [
+        "widget\\.intercom\\.io",
+        "intercomcdn"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.intercom.com/legal/privacy"
+    },
+    {
+      "id": "drift",
+      "name": "Drift",
+      "category": "chat",
+      "purpose": "Live chat",
+      "data_received": "Chat transcripts, contact details",
+      "patterns": [
+        "js\\.driftt\\.com",
+        "drift\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "podium",
+      "name": "Podium",
+      "category": "chat",
+      "purpose": "Webchat and SMS",
+      "data_received": "Contact details, message content",
+      "patterns": [
+        "podium\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "live-chat-support-widget",
+      "name": "Live chat / support widget",
+      "category": "chat",
+      "purpose": "Live chat and support",
+      "data_received": "Chat transcripts, contact details",
+      "patterns": [
+        "crisp\\.chat",
+        "tidio\\.co",
+        "livechatinc\\.com",
+        "zdassets\\.com",
+        "zendesk\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "mailchimp",
+      "name": "Mailchimp",
+      "category": "email-marketing",
+      "purpose": "Email marketing",
+      "data_received": "Email address, name, engagement",
+      "patterns": [
+        "chimpstatic\\.com",
+        "list-manage\\.com",
+        "mailchimp\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.intuit.com/privacy/statement/"
+    },
+    {
+      "id": "klaviyo",
+      "name": "Klaviyo",
+      "category": "email-marketing",
+      "purpose": "Email and SMS marketing",
+      "data_received": "Email, phone, browsing and purchase behaviour",
+      "patterns": [
+        "klaviyo\\.com",
+        "static\\.klaviyo"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.klaviyo.com/legal/privacy-notice"
+    },
+    {
+      "id": "constant-contact",
+      "name": "Constant Contact",
+      "category": "email-marketing",
+      "purpose": "Email marketing",
+      "data_received": "Email address, engagement",
+      "patterns": [
+        "constantcontact\\.com",
+        "ctctcdn\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "marketing-automation-crm",
+      "name": "Marketing automation / CRM",
+      "category": "crm",
+      "purpose": "Marketing automation and CRM",
+      "data_received": "Contact details, behaviour, lifecycle data",
+      "patterns": [
+        "convertkit\\.com",
+        "activehosted\\.com",
+        "activecampaign\\.com",
+        "hs-scripts\\.com",
+        "hsforms\\.net"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "category": "crm",
+      "purpose": "CRM and marketing automation",
+      "data_received": "Contact details, page views, form submissions",
+      "patterns": [
+        "js\\.hs-analytics\\.net",
+        "hubspot\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://legal.hubspot.com/privacy-policy"
+    },
+    {
+      "id": "google-recaptcha",
+      "name": "Google reCAPTCHA",
+      "category": "security",
+      "purpose": "Bot protection",
+      "data_received": "IP address, interaction signals, device data",
+      "patterns": [
+        "google\\.com/recaptcha",
+        "gstatic\\.com/recaptcha"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "hcaptcha",
+      "name": "hCaptcha",
+      "category": "security",
+      "purpose": "Bot protection",
+      "data_received": "IP address, interaction signals",
+      "patterns": [
+        "hcaptcha\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "cloudflare-turnstile",
+      "name": "Cloudflare Turnstile",
+      "category": "security",
+      "purpose": "Bot protection",
+      "data_received": "IP address, interaction signals",
+      "patterns": [
+        "challenges\\.cloudflare\\.com/turnstile"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.cloudflare.com/privacypolicy/"
+    },
+    {
+      "id": "google-fonts-cdn",
+      "name": "Google Fonts (CDN)",
+      "category": "fonts",
+      "purpose": "Web fonts loaded from Google",
+      "data_received": "IP address",
+      "patterns": [
+        "fonts\\.googleapis\\.com",
+        "fonts\\.gstatic\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "font-icon-cdn",
+      "name": "Font/icon CDN",
+      "category": "fonts",
+      "purpose": "Web fonts and icons",
+      "data_received": "IP address",
+      "patterns": [
+        "use\\.typekit\\.net",
+        "use\\.fontawesome\\.com",
+        "kit\\.fontawesome\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "youtube-embed",
+      "name": "YouTube embed",
+      "category": "media",
+      "purpose": "Embedded video",
+      "data_received": "IP address, viewing activity",
+      "patterns": [
+        "youtube\\.com/embed",
+        "youtube-nocookie\\.com",
+        "ytimg\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "vimeo-embed",
+      "name": "Vimeo embed",
+      "category": "media",
+      "purpose": "Embedded video",
+      "data_received": "IP address, viewing activity",
+      "patterns": [
+        "player\\.vimeo\\.com",
+        "vimeocdn\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://vimeo.com/privacy"
+    },
+    {
+      "id": "wistia",
+      "name": "Wistia",
+      "category": "media",
+      "purpose": "Embedded video",
+      "data_received": "IP address, viewing activity",
+      "patterns": [
+        "wistia\\.(com|net)"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "google-maps",
+      "name": "Google Maps",
+      "category": "maps",
+      "purpose": "Embedded map",
+      "data_received": "IP address, location context",
+      "patterns": [
+        "maps\\.googleapis\\.com",
+        "maps\\.google\\.com",
+        "google\\.com/maps/embed"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://policies.google.com/privacy"
+    },
+    {
+      "id": "reviews-widget",
+      "name": "Reviews widget",
+      "category": "reviews",
+      "purpose": "Displays third-party reviews",
+      "data_received": "Page context, visitor identifiers",
+      "patterns": [
+        "birdeye\\.com",
+        "reviews\\.io",
+        "trustpilot\\.com",
+        "yelp\\.com/embed",
+        "elfsight\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "accessibe-overlay",
+      "name": "accessiBe overlay",
+      "category": "a11y-overlay",
+      "purpose": "Accessibility overlay widget",
+      "data_received": "Browsing behaviour; sets its own cookies",
+      "patterns": [
+        "accessibe\\.com",
+        "acsbapp\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "userway-overlay",
+      "name": "UserWay overlay",
+      "category": "a11y-overlay",
+      "purpose": "Accessibility overlay widget",
+      "data_received": "Browsing behaviour",
+      "patterns": [
+        "userway\\.org",
+        "userway\\.com"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "audioeye-overlay",
+      "name": "AudioEye overlay",
+      "category": "a11y-overlay",
+      "purpose": "Accessibility overlay widget",
+      "data_received": "Browsing behaviour",
+      "patterns": [
+        "audioeye\\.com",
+        "ae-cdn"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "equalweb-overlay",
+      "name": "EqualWeb overlay",
+      "category": "a11y-overlay",
+      "purpose": "Accessibility overlay widget",
+      "data_received": "Browsing behaviour",
+      "patterns": [
+        "equalweb\\.com",
+        "nagich\\.co"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "consent-management-platform",
+      "name": "Consent management platform",
+      "category": "cmp",
+      "purpose": "Cookie consent banner",
+      "data_received": "Consent choices, visitor identifier",
+      "patterns": [
+        "cookiebot\\.com",
+        "cookielaw\\.org",
+        "onetrust\\.com",
+        "termly\\.io",
+        "iubenda\\.com",
+        "osano\\.com",
+        "cookieyes\\.com",
+        "complianz",
+        "usercentrics\\.eu",
+        "quantcast\\.mgr\\.consensu"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "wordpress",
+      "name": "WordPress",
+      "category": "platform",
+      "purpose": "CMS",
+      "data_received": "Site content and users",
+      "patterns": [
+        "wp-content",
+        "wp-includes"
+      ],
+      "verified": "2026-08-15"
+    },
+    {
+      "id": "wix",
+      "name": "Wix",
+      "category": "platform",
+      "purpose": "Website platform",
+      "data_received": "Site content, form submissions, visitor analytics",
+      "patterns": [
+        "static\\.parastorage\\.com",
+        "wixstatic\\.com",
+        "wix\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.wix.com/about/privacy"
+    },
+    {
+      "id": "squarespace",
+      "name": "Squarespace",
+      "category": "platform",
+      "purpose": "Website platform",
+      "data_received": "Site content, form submissions, visitor analytics",
+      "patterns": [
+        "squarespace\\.com",
+        "sqspcdn\\.com",
+        "static1\\.squarespace"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://www.squarespace.com/privacy"
+    },
+    {
+      "id": "webflow",
+      "name": "Webflow",
+      "category": "platform",
+      "purpose": "Website platform",
+      "data_received": "Site content, form submissions",
+      "patterns": [
+        "webflow\\.com",
+        "website-files\\.com"
+      ],
+      "verified": "2026-08-15",
+      "privacy_policy": "https://webflow.com/legal/privacy"
+    },
+    {
+      "id": "godaddy-website-builder",
+      "name": "GoDaddy Website Builder",
+      "category": "platform",
+      "purpose": "Website platform",
+      "data_received": "Site content, form submissions",
+      "patterns": [
+        "godaddy\\.com/website",
+        "img1\\.wsimg\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "javascript-cdn",
+      "name": "JavaScript CDN",
+      "category": "cdn",
+      "purpose": "Serves libraries",
+      "data_received": "IP address",
+      "patterns": [
+        "cdn\\.jsdelivr\\.net",
+        "cdnjs\\.cloudflare\\.com",
+        "unpkg\\.com",
+        "code\\.jquery\\.com"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    },
+    {
+      "id": "sms-platform",
+      "name": "SMS platform",
+      "category": "sms",
+      "purpose": "Text messaging",
+      "data_received": "Phone number, message content",
+      "patterns": [
+        "twilio\\.com",
+        "ez-texting",
+        "attentivemobile\\.com",
+        "smsbump"
+      ],
+      "verified": "2026-08-15",
+      "generic_name": true
+    }
+  ]
+}

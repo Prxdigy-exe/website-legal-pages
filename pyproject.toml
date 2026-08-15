@@ -3,7 +3,7 @@
 
 [project]
 name = "website-legal-pages"
-version = "1.0.0"
+version = "1.1.0"
 description = "Claude skill that builds and audits website privacy, terms, and accessibility pages"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -14,8 +14,8 @@ dependencies = []
 dev = ["pytest>=7.0", "ruff>=0.5"]
 
 [project.urls]
-Homepage = "https://github.com/OWNER/website-legal-pages"
-Issues = "https://github.com/OWNER/website-legal-pages/issues"
+Homepage = "https://github.com/Prxdigy-exe/website-legal-pages"
+Issues = "https://github.com/Prxdigy-exe/website-legal-pages/issues"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -30,8 +30,15 @@ target-version = "py39"
 select = ["E", "F", "W", "B", "I", "UP", "C4", "SIM", "RUF"]
 ignore = [
   "E501",    # line length is enforced by the formatter, not the linter
-  "UP038",   # isinstance tuple form is clearer here
   "SIM108",  # ternaries are not always more readable
+  # The HTML parser dispatches on tag name and then guards on parser state.
+  # Collapsing those into one condition mixes two different questions into a
+  # single line and makes the dispatch table harder to scan.
+  "SIM102",
+  # Em-dashes, middots and curly quotes appear inside strings that are shown to
+  # users or written into legal documents. Replacing them with ASCII would make
+  # the output worse, which is the opposite of what this rule is for.
+  "RUF001", "RUF002", "RUF003",
 ]
 
 [tool.ruff.lint.per-file-ignores]

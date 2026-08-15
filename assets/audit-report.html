@@ -96,6 +96,14 @@
 
   .note { background: var(--bg-soft); border: 1px solid var(--rule); border-radius: .5rem;
           padding: 1.125rem 1.25rem; color: var(--ink-soft); font-size: .9375rem; }
+  .rubric { margin-top: 1.25rem; border: 1px solid var(--rule); border-radius: .5rem;
+            padding: .875rem 1.125rem; background: var(--bg-soft); }
+  .rubric summary { cursor: pointer; font-weight: 650; }
+  .rubric summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rubric dl { margin: 1rem 0 0; font-size: .9375rem; }
+  .rubric dt { font-weight: 650; margin-top: .75rem; }
+  .rubric dd { margin: .15rem 0 0; color: var(--ink-soft); }
+  .note-inline { color: var(--ink-soft); font-size: .9375rem; margin-top: .75rem; }
   footer.bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule);
                   color: var(--ink-soft); font-size: .9375rem; }
   ul.tight { margin: 0 0 1rem; padding-left: 1.25rem; }
@@ -130,6 +138,11 @@
     </div>
     <p>The highest-impact issues found:</p>
     <ul class="tight">{{HEADLINES}}</ul>
+    <details class="rubric">
+      <summary>How this score was reached</summary>
+      <p class="note-inline">{{PRECISION_NOTE}}</p>
+      {{RUBRIC}}
+    </details>
   </section>
 
   <section aria-labelledby="scope-h">

@@ -8,7 +8,7 @@ a real business publishes. Contributions are held to that standard, not to a sty
 ## Setup
 
 ```bash
-git clone https://github.com/OWNER/website-legal-pages
+git clone https://github.com/Prxdigy-exe/website-legal-pages
 cd website-legal-pages
 python3 -m pip install -e ".[dev]"   # pytest + ruff; the skill itself needs neither
 make check
@@ -22,8 +22,18 @@ To use your checkout as the live skill: `make install` (symlinks it into `~/.cla
 ## Before you open a PR
 
 ```bash
-make check     # ruff + the full test suite
+make check     # ruff + the full test suite (fast, offline, free)
 ```
+
+If you changed `SKILL.md` or anything in `references/`, also run the behavioural evals:
+
+```bash
+make evals     # drives real Claude sessions; needs the claude CLI and costs money
+```
+
+`make check` cannot tell you whether the *skill* still refuses to invent a client's address
+or still declines an untested conformance claim. That lives in prose, and prose regresses
+silently. See `evals/README.md`.
 
 Every PR needs a test. For bug fixes, write the test first and watch it fail — several
 tests in this repo are marked `REGRESSION` with a note on what the failure looked like in
@@ -33,18 +43,34 @@ production, and that convention is worth continuing.
 
 ### Vendor signatures
 
-The highest-value contribution, and the smallest. If the scanner misses a booking tool, CRM,
-pixel, or chat widget, add a row to `VENDORS` in `scripts/scan_site.py`:
+The highest-value contribution, and the smallest — **and it needs no Python.** Signatures
+live in `data/vendors.json`:
 
-```python
-(r"yourvendor\.com|yv_pixel\(", "Your Vendor", "booking",
- "Appointment scheduling", "Name, email, phone, appointment details"),
+```json
+{
+  "id": "your-vendor",
+  "name": "Your Vendor",
+  "category": "booking",
+  "purpose": "Appointment scheduling",
+  "data_received": "Name, email, phone, appointment details",
+  "patterns": ["yourvendor\\.com", "yv_pixel\\("],
+  "verified": "2026-08-15",
+  "privacy_policy": "https://yourvendor.com/privacy"
+}
 ```
 
-The five fields are: **detection pattern**, **display name**, **category**, **what it does
-in plain language**, **what data it receives**. The last two go verbatim into someone's
-privacy policy, so write them the way you would want to read them — "Name, email, phone,
-appointment details", not "user data".
+`purpose` and `data_received` are copied **verbatim** into someone's privacy policy, so
+write them the way you would want to read them — "Name, email, phone, appointment details",
+not "user data". The loader validates every field, rejects duplicate ids and uncompilable
+patterns, and warns when the file as a whole has not been reviewed in a year.
+
+Set `"generic_name": true` if the entry is a category label rather than a product ("Live
+chat / support widget"). Without it the scanner would accuse a policy of failing to disclose
+something that has no name to disclose.
+
+**Why the `verified` date matters:** a stale signature fails *silently*. A vendor changes
+domains, detection stops, and the site simply looks cleaner than it is. Nothing else in the
+system would ever surface that, which is why this is the one file with an expiry.
 
 Categories in use: `analytics`, `advertising`, `session-recording`, `payments`, `booking`,
 `ordering`, `chat`, `email-marketing`, `crm`, `sms`, `security`, `fonts`, `media`, `maps`,
@@ -87,13 +113,15 @@ checklist in `references/accessibility.md` instead.
 
 ### Jurisdictions
 
-`references/law-matrix.md` is US-heavy with EU/UK coverage. Canada (PIPEDA/Law 25),
+`references/law/` is US-heavy with EU/UK coverage. Canada (PIPEDA/Law 25),
 Australia, Brazil (LGPD), and India (DPDPA) all deserve real treatment. If you write one:
 
 - State the effective date and cite the statute.
 - Give applicability thresholds, not just requirements — the useful question is always
   "does this apply to a five-person business?"
-- Add it to the dated header so readers know how stale it may be.
+- Add the dated header (`current as of` and `valid until`, six months out) — CI fails once
+  a file passes its valid-until date, which is deliberate: someone has to look at it.
+- Add a row to `references/law/README.md` so the router can find it.
 
 ## Standards for reference material
 

@@ -5,9 +5,10 @@ report renderer takes text straight off third-party websites. Both are trust
 boundaries, and both had holes.
 """
 
-import pytest
+import re
 
 import build_pages as bp
+import pytest
 import scan_site as ss
 
 
@@ -155,3 +156,40 @@ def test_theme_json_cannot_inject_css(tmp_path):
     # assert on the injected payload specifically.
     assert "body { display" not in html
     assert ".y{" not in html and ".x{" not in html
+
+
+def test_audit_report_has_no_unfilled_tokens(tmp_path):
+    """REGRESSION: the token regex excluded digits, so {{A11Y}} and {{A11Y_NOTE}}
+    rendered literally into every report. The existing token test only covered
+    legal pages, so nothing caught it."""
+    scan = {
+        "host": "example.test", "scanned_at": "2026-08-15T00:00:00",
+        "score": ss.score({"legal_pages": [], "accessibility": {}, "third_parties": [],
+                           "findings": []}),
+        "findings": [{"severity": "high", "title": "t", "what_we_found": "w",
+                      "why_it_matters": "y", "what_fixes_it": "z"}],
+        "accessibility": {"issues": [{"severity": "serious", "wcag": "1.1.1",
+                                      "code": "img-alt", "message": "m"}],
+                          "coverage_note": "static analysis only"},
+        "third_parties": [{"vendor": "V", "category": "analytics", "purpose": "p",
+                           "data_received": "d"}],
+        "pages_scanned": ["https://example.test/"],
+    }
+    html = bp.audit_html(scan, bp.read_template("audit-report.html"))
+    assert "{{" not in html, f"unfilled: {set(re.findall(r'{{[A-Z0-9_]+}}', html))}"
+    assert "static analysis only" in html
+    assert "img-alt" in html
+
+
+def test_every_template_token_is_supplied():
+    """Any token added to a template must be filled by the renderer, or it ships
+    as literal braces in front of a client."""
+    for name, render in (
+        ("audit-report.html", lambda t: bp.audit_html(
+            {"host": "x", "score": {}, "findings": [], "pages_scanned": [],
+             "accessibility": {"issues": [], "coverage_note": ""}, "third_parties": []}, t)),
+    ):
+        template = bp.read_template(name)
+        declared = set(re.findall(r"\{\{([A-Z0-9_]+)\}\}", template))
+        remaining = set(re.findall(r"\{\{([A-Z0-9_]+)\}\}", render(template)))
+        assert not remaining, f"{name} leaves {remaining} unfilled (declares {declared})"

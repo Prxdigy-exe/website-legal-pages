@@ -21,7 +21,7 @@ Housecall Pro (the software these businesses run — read their customer-facing 
 - Licensing: contractor license number displayed, as required in most states.
 
 **Landmines** — Lead-generation forms that route to multiple contractors need explicit,
-seller-aware consent language (see TCPA in `law-matrix.md`); this vertical is the single
+seller-aware consent language (see TCPA in `references/law/us-marketing.md`); this vertical is the single
 most-litigated TCPA space. "Free estimate" offers are regulated in some states. Home
 Solicitation Sales Acts give a 3-day right to cancel for in-home sales in most states —
 if they sell at the kitchen table, this must be disclosed.

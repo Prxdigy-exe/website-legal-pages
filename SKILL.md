@@ -84,7 +84,7 @@ this is a checklist for you, not a form to paste at the user.
 - **Entity**: legal name, DBA, entity type, physical/mailing address, contact email, state
   or country of formation.
 - **Geography**: where customers are. US-only? California? EU/UK visitors? This drives
-  everything in `references/law-matrix.md`.
+  the routing in `references/law/README.md`.
 - **Industry / vertical** — match it to a row in `references/industries/README.md`.
 - **Money**: does the site take payment, bookings, deposits, subscriptions, gift cards?
 - **Data practices they can't infer from code**: do they run ads targeting site visitors
@@ -121,12 +121,14 @@ findings came from the scan and which the business asserted.
 
 ### Step 3. Determine which laws actually apply
 
-Read `references/law-matrix.md`. It maps facts → obligations: the 20 US state privacy laws
-in effect in 2026 and their applicability thresholds, GDPR/UK GDPR triggers, CCPA/CPRA
-(note the ~$26.6M revenue threshold — most small businesses fall *under* the statutory
-definition and can still be bound by contract with vendors, or choose to comply for trust),
-GPC/universal opt-out (12 states as of Jan 2026), COPPA, CalOPPA, TCPA/SMS, CAN-SPAM,
-auto-renewal laws, ADA Title II/III, and the EAA.
+Open `references/law/README.md`. It asks seven questions about the business and routes you
+to the two or three files that actually apply — state privacy, California, EU/UK, sectoral,
+marketing, accessibility. Read only those. Loading the whole set costs ~4,200 tokens to find
+the ~900 that matter for a given business.
+
+Each file carries a **valid-until date**. If today is past it, say so in your handoff and
+recommend the client verify current thresholds — the law moves every legislative session and
+a confidently stated stale threshold is worse than an acknowledged gap.
 
 Two things people get wrong constantly, so check them explicitly:
 
@@ -286,7 +288,7 @@ For AUDIT: `audit/report.html`, `audit/report.md`, `audit/scan.json`.
 
 | File | Read when |
 |---|---|
-| `references/law-matrix.md` | Always, in BUILD step 3 — which laws apply |
+| `references/law/README.md` → 2-3 files | Always, in BUILD step 3 — routes you to the laws that apply |
 | `references/privacy-policy.md` | Drafting a privacy or cookie policy |
 | `references/terms-of-service.md` | Drafting terms |
 | `references/accessibility.md` | Drafting a statement or interpreting a11y findings |

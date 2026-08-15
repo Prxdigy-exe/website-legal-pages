@@ -8,7 +8,6 @@ import json
 import os
 
 import pytest
-
 import scan_site as ss
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -175,12 +174,24 @@ def test_undisclosed_vendor_is_reported():
 
 def test_category_labels_are_not_treated_as_vendor_names():
     """'Consent management platform' is a category, not a product; asserting a
-    policy failed to name it would be nonsense."""
+    policy failed to name it would be nonsense. The flag is data-driven now, so
+    this checks the mechanism..."""
     html = _policy("<p>Nothing here.</p>")
     vendors = [{"vendor": "Consent management platform", "category": "cmp",
-                "purpose": "", "data_received": ""}]
+                "purpose": "", "data_received": "", "generic_name": True}]
     rec = ss.analyse_legal_page("privacy", "u", html, ["maple"], vendors)
     assert rec["vendors_missing"] == []
+
+
+def test_generic_vendors_are_flagged_in_the_data_file():
+    """...and this checks the data actually carries the flag, since a missed one
+    produces a false 'you failed to disclose Live chat / support widget'."""
+    vendors, _ = ss.load_vendors()
+    by_name = {v["name"]: v for v in vendors}
+    for label in ("Consent management platform", "Live chat / support widget",
+                  "Session recording tool", "Marketing automation / CRM",
+                  "JavaScript CDN", "Reviews widget", "SMS platform"):
+        assert by_name[label].get("generic_name"), f"{label} must be flagged generic_name"
 
 
 def test_placeholder_and_foreign_company_detection():
@@ -330,3 +341,147 @@ def test_parser_survives_malformed_html(html):
     p = ss.parse_page(html)
     assert isinstance(p.links, list)
     ss.a11y_check(p, html, "t", [])
+
+
+# --------------------------------------------------------------------------
+# Vendor data file
+# --------------------------------------------------------------------------
+def test_vendor_data_loads_and_validates():
+    vendors, warnings = ss.load_vendors()
+    assert len(vendors) > 40
+    assert not warnings, f"vendor data is stale: {warnings}"
+
+
+def test_every_vendor_has_usable_prose():
+    """`purpose` and `data_received` are copied verbatim into someone's privacy
+    policy, so they have to read like sentences, not like field names."""
+    vendors, _ = ss.load_vendors()
+    for v in vendors:
+        assert v["purpose"][0].isupper(), v["name"]
+        assert len(v["data_received"]) > 8, v["name"]
+        assert "_" not in v["data_received"], v["name"]
+
+
+def test_vendor_ids_are_unique_and_slug_shaped():
+    import re as _re
+    vendors, _ = ss.load_vendors()
+    ids = [v["id"] for v in vendors]
+    assert len(ids) == len(set(ids))
+    assert all(_re.fullmatch(r"[a-z0-9-]+", i) for i in ids)
+
+
+def test_missing_vendor_file_fails_loudly(tmp_path):
+    """A silently-empty signature list would report every site as tracker-free,
+    which is worse than not running at all."""
+    with pytest.raises(ss.VendorDataError, match="not found"):
+        ss.load_vendors(str(tmp_path / "nope.json"))
+
+
+@pytest.mark.parametrize("payload,expect", [
+    ('{"vendors": []}', "no vendors"),
+    ('{"vendors": [{"id": "a", "name": "A", "category": "analytics"}]}', "missing required"),
+    ('{"vendors": [{"id": "a", "name": "A", "category": "nope", "purpose": "P",'
+     ' "data_received": "D", "patterns": ["x"]}]}', "unknown category"),
+    ('{"vendors": [{"id": "a", "name": "A", "category": "analytics", "purpose": "P",'
+     ' "data_received": "D", "patterns": ["(unclosed"]}]}', "invalid pattern"),
+    ('{"vendors": [{"id": "a", "name": "A", "category": "analytics", "purpose": "P",'
+     ' "data_received": "D", "patterns": ["x"]},'
+     ' {"id": "a", "name": "B", "category": "analytics", "purpose": "P",'
+     ' "data_received": "D", "patterns": ["y"]}]}', "duplicate id"),
+    ('not json at all', "not valid JSON"),
+])
+def test_malformed_vendor_data_is_rejected(tmp_path, payload, expect):
+    path = tmp_path / "vendors.json"
+    path.write_text(payload, encoding="utf-8")
+    with pytest.raises(ss.VendorDataError, match=expect):
+        ss.load_vendors(str(path))
+
+
+def test_stale_vendor_data_warns_rather_than_fails(tmp_path):
+    """Staleness is a warning, not an error: an old signature file still works,
+    it just quietly under-reports."""
+    path = tmp_path / "vendors.json"
+    path.write_text(
+        '{"last_reviewed": "2020-01-01", "stale_after_days": 365, "vendors": ['
+        '{"id": "a", "name": "A", "category": "analytics", "purpose": "P",'
+        ' "data_received": "Some data", "patterns": ["x"]}]}', encoding="utf-8")
+    vendors, warnings = ss.load_vendors(str(path))
+    assert vendors and warnings and "last reviewed" in warnings[0]
+
+
+# --------------------------------------------------------------------------
+# Scoring transparency
+# --------------------------------------------------------------------------
+def test_score_publishes_its_rubric_and_caveat():
+    """A bare 0-100 number implies precision the rubric does not have; reports
+    must be able to show how it was reached."""
+    s = ss.score({"legal_pages": [], "accessibility": {}, "third_parties": [], "findings": []})
+    assert set(s["rubric"]) == {"privacy (25)", "terms (25)", "accessibility (25)",
+                                "consistency (25)"}
+    assert "noise" in s["precision_note"]
+    assert s["bands"]["Critical"] == "0-39"
+
+
+def test_terms_score_is_proportional_to_clauses_present():
+    """REGRESSION: a terms page containing none of the risk-allocation clauses
+    scored 17/25 - a passing grade for a document that allocates no risk."""
+    def terms_score(claims):
+        page = {"kind": "terms", "placeholders": [], "foreign_company_names": [],
+                "claims": claims, "contacts": {"emails": []}, "last_updated": None}
+        return ss.score({"legal_pages": [page], "accessibility": {},
+                         "third_parties": [], "findings": []})["terms"]
+
+    none_present = dict.fromkeys(
+        ("has_liability_limit", "has_warranty_disclaimer", "has_governing_law"), False)
+    all_present = dict.fromkeys(none_present, True)
+    assert terms_score(none_present) < terms_score(all_present)
+    assert terms_score(none_present) <= 14
+
+
+# --------------------------------------------------------------------------
+# Accessibility: false-positive guards on realistic good markup
+# --------------------------------------------------------------------------
+GOOD_PAGE = """<!doctype html>
+<html lang="en"><head><title>Book an appointment</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{color:#1a1a1a;background-color:#ffffff}</style></head>
+<body>
+<a href="#main">Skip to main content</a>
+<header><nav aria-label="Main"><a href="/"><img src="logo.svg" alt="Maple Dental"></a>
+<a href="/services">Services</a><button aria-label="Open menu"><svg></svg></button></nav></header>
+<main id="main">
+  <h1>Book an appointment</h1>
+  <h2>Choose a time</h2>
+  <form>
+    <label for="n">Your name</label><input id="n" name="name">
+    <label>Email <input name="email" type="email"></label>
+    <button type="submit">Request appointment</button>
+  </form>
+  <table><caption>Opening hours</caption>
+    <tr><th scope="col">Day</th><th scope="col">Hours</th></tr>
+    <tr><td>Monday</td><td>9-5</td></tr><tr><td>Tuesday</td><td>9-5</td></tr></table>
+  <iframe src="https://maps.example/x" title="Map of our location"></iframe>
+  <img src="team.jpg" alt="Our dental team outside the Maple Street practice">
+</main>
+<footer><a href="/privacy">Privacy Policy</a></footer>
+</body></html>"""
+
+
+def test_well_built_page_produces_no_blocking_findings():
+    """The most damaging bug class in this project is a false positive on a site
+    that is actually fine. This page is deliberately correct in every way the
+    checker knows how to test."""
+    result = ss.a11y_check(ss.parse_page(GOOD_PAGE), GOOD_PAGE, "t", [])
+    blocking = [(i["code"], i["message"]) for i in result["issues"]
+                if i["severity"] in ("critical", "serious")]
+    assert not blocking, f"false positives on well-built markup: {blocking}"
+
+
+@pytest.mark.parametrize("code", [
+    "input-label", "control-name", "img-alt", "img-alt-meaningless", "iframe-title",
+    "heading-order", "skip-link", "landmarks", "html-lang", "page-title",
+    "zoom-blocked", "contrast", "table-headers",
+])
+def test_no_individual_check_fires_on_good_markup(code):
+    result = ss.a11y_check(ss.parse_page(GOOD_PAGE), GOOD_PAGE, "t", [])
+    assert code not in {i["code"] for i in result["issues"]}

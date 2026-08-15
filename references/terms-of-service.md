@@ -179,7 +179,7 @@ Attach only what applies:
 - **E-commerce**: shipping and delivery, risk of loss, returns and restocking, pricing
   errors, order acceptance (an order is an offer the business may decline), backorders,
   sales tax, gift cards (watch state escheat and expiration rules).
-- **Subscriptions**: see the auto-renewal section in `law-matrix.md`. Disclose term, price,
+- **Subscriptions**: see the auto-renewal section in `references/law/us-marketing.md`. Disclose term, price,
   renewal cadence, cancellation method, and reminder policy.
 - **Bookings and appointments**: deposits, cancellation windows, no-show fees, rescheduling,
   weather/force majeure, late arrival.

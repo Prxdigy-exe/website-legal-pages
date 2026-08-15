@@ -30,7 +30,7 @@ import re
 import sys
 import time
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "assets"))
@@ -407,7 +407,9 @@ def pick_theme(scan: dict | None) -> dict:
 # ==========================================================================
 # Templating
 # ==========================================================================
-_TOKEN_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
+# Digits are part of a token name: {{A11Y}} and {{A11Y_NOTE}} silently survived
+# into rendered reports when this was [A-Z_]+ only.
+_TOKEN_RE = re.compile(r"\{\{([A-Z0-9_]+)\}\}")
 
 
 def fill(template: str, values: dict[str, str]) -> str:
@@ -427,7 +429,8 @@ def read_template(name: str) -> str:
             return fh.read()
     except OSError as e:
         raise SystemExit(f"cannot read template {path}: {e}\n"
-                         "Is the skill directory intact? Expected assets/ beside scripts/.")
+                         "Is the skill directory intact? Expected assets/ beside "
+                         "scripts/.") from e
 
 
 # ==========================================================================
@@ -567,9 +570,22 @@ def audit_html(scan: dict, template: str) -> str:
         '<th scope="col">Purpose</th><th scope="col">Data it receives</th></tr></thead>'
         f"<tbody>{rows}</tbody></table></div>") if rows else "<p>No third-party tools detected.</p>"
 
+    # Publishing the rubric alongside the number is the honest answer to a score
+    # that looks more precise than it is: the reader can see what produced it.
+    rubric = s.get("rubric") or {}
+    rubric_html = ("<dl>" + "".join(
+        f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in rubric.items()) + "</dl>"
+    ) if rubric else ""
+    bands = s.get("bands") or {}
+    if bands:
+        rubric_html += ("<dl><dt>Bands</dt><dd>" + esc(" · ".join(
+            f"{k} {v}" for k, v in bands.items())) + "</dd></dl>")
+
     return fill(template, {
         "SITE": esc(site),
         "DATE": esc(str(scan.get("scanned_at", ""))[:10]),
+        "RUBRIC": rubric_html or "<p>Scoring detail unavailable for this scan.</p>",
+        "PRECISION_NOTE": esc(s.get("precision_note", "")),
         "TOTAL": esc(s.get("total", "—")),
         "BAND": esc(s.get("band", "not scored")),
         "BAND_CLASS": re.sub(r"[^a-z-]", "", str(s.get("band", "")).lower().replace(" ", "-")),
@@ -590,13 +606,13 @@ def load_json(path: str) -> dict:
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-    except FileNotFoundError:
-        raise SystemExit(f"no such file: {path}")
+    except FileNotFoundError as e:
+        raise SystemExit(f"no such file: {path}") from e
     except json.JSONDecodeError as e:
         raise SystemExit(f"{path} is not valid JSON (line {e.lineno}): {e.msg}\n"
-                         "Regenerate it with scan_site.py.")
+                         "Regenerate it with scan_site.py.") from e
     except OSError as e:
-        raise SystemExit(f"cannot read {path}: {e}")
+        raise SystemExit(f"cannot read {path}: {e}") from e
     if not isinstance(data, dict):
         raise SystemExit(f"{path} should contain a JSON object, got {type(data).__name__}")
     if "sites" in data:

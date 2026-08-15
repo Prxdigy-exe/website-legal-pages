@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please **do not open a public issue.** Use GitHub's
-[private vulnerability reporting](https://github.com/OWNER/website-legal-pages/security/advisories/new),
+[private vulnerability reporting](https://github.com/Prxdigy-exe/website-legal-pages/security/advisories/new),
 or email the maintainers listed in `CODEOWNERS`.
 
 Expect an acknowledgement within 5 days and an assessment within 14. If the report is valid

@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="python" src="https://img.shields.io/badge/python-3.9%2B-blue">
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
-  <a href=".github/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/badge/tests-98-brightgreen"></a>
+  <a href=".github/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/badge/tests-158-brightgreen"></a>
 </p>
 
 ---
@@ -57,7 +57,7 @@ Or just talk to Claude, which is the point:
 The repository **is** the skill, so installing it is a clone:
 
 ```bash
-git clone https://github.com/OWNER/website-legal-pages ~/.claude/skills/website-legal-pages
+git clone https://github.com/Prxdigy-exe/website-legal-pages ~/.claude/skills/website-legal-pages
 ```
 
 Update with `git -C ~/.claude/skills/website-legal-pages pull`. To scope it to one project
@@ -119,20 +119,27 @@ the scanner actually observed, which is what separates this from a form-filler.
 ```
 SKILL.md                    what Claude reads first — the workflow
 references/
-  law-matrix.md             which laws actually apply, given the facts
+  law/                      7 jurisdiction files + a router; each dated and expiring
+  industries/               19 vertical profiles + an index — read one, not all
   privacy-policy.md         clause inventory + GDPR Art.13 / CCPA checklists
   terms-of-service.md       four document shapes; arbitration trade-offs
   accessibility.md          test first, then write; the W3C component set
   house-style.md            how to write legal prose someone can read
   audit-mode.md             scoring, report structure, honest-selling rules
-  industries/               19 vertical profiles — read one, not all
+data/
+  vendors.json              58 detection signatures, versioned and dated
 scripts/
   scan_site.py              the scanner (stdlib only)
   build_pages.py            Markdown → accessible HTML; audit report renderer
 assets/                     page and report templates
-tests/                      98 tests, no network required
+tests/                      158 tests, no network required
+evals/                      behavioural evals for the skill itself (needs an API key)
 examples/                   a worked before/after
 ```
+
+`references/` is split rather than monolithic on purpose: one BUILD run needs about 900
+tokens of law and 400 of industry context, and loading everything to find them cost roughly
+8,500 more per run. Both directories have an index that routes you to the one file you need.
 
 ## Legal footing
 
@@ -144,8 +151,8 @@ specifically rather than blanket-disclaiming everything into uselessness.
 
 Reference material in `references/` is current as of **August 2026** and cites its sources.
 US state privacy law changes every legislative session; check
-[`CHANGELOG.md`](CHANGELOG.md) and the dates in `law-matrix.md` before relying on a
-threshold.
+each file's own **valid-until** date before relying on a threshold — and CI fails once
+those dates pass, so staleness cannot go unnoticed.
 
 On copyright: the skill studies leading companies' policies for *structure* — which clauses
 exist, in what order — and never reproduces their text. Bundling other companies' policy
@@ -158,8 +165,8 @@ at sites you don't own.
 
 Yes, please — especially:
 
-- **Vendor signatures.** Missing a booking tool, CRM or pixel? That's a two-line PR with a
-  test. See [`.github/ISSUE_TEMPLATE/vendor_signature.yml`](.github/ISSUE_TEMPLATE/vendor_signature.yml).
+- **Vendor signatures.** Missing a booking tool, CRM or pixel? That's a one-row edit to
+  `data/vendors.json` — no Python required — plus a test. See [`.github/ISSUE_TEMPLATE/vendor_signature.yml`](.github/ISSUE_TEMPLATE/vendor_signature.yml).
 - **Industry profiles.** Nineteen verticals is not all of them.
 - **Non-US jurisdictions.** The law matrix is US-heavy with EU/UK coverage; Canada, Australia
   and Brazil deserve real treatment.

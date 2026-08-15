@@ -24,6 +24,9 @@ Exit codes: 0 ok, 1 fetch failure on the entry point, 2 bad arguments.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import contextlib
+import datetime
 import ipaddress
 import json
 import os
@@ -37,14 +40,17 @@ import urllib.request
 import zlib
 from html.parser import HTMLParser
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
-PROJECT_URL = "https://github.com/OWNER/website-legal-pages"
+PROJECT_URL = "https://github.com/Prxdigy-exe/website-legal-pages"
 UA = (f"Mozilla/5.0 (compatible; legal-pages-scanner/{__version__}; "
       f"+{PROJECT_URL}; respects robots.txt)")
 TIMEOUT = 20
 DEFAULT_MAX_PAGES = 8
 POLITE_DELAY = 1.0
+# Large sites split one policy across a hub and sub-pages; read a few, not one.
+MAX_LEGAL_PAGES_PER_KIND = 3
+DEFAULT_BATCH_WORKERS = 4
 
 # A compressed response is read up to this size, then decompressed to at most
 # MAX_DECOMPRESSED. Without the second cap a 4 MB gzip bomb expands to gigabytes
@@ -61,123 +67,82 @@ ALLOWED_SCHEMES = ("http", "https")
 # --------------------------------------------------------------------------
 # Vendor signatures: pattern -> (name, category, purpose, data received)
 # --------------------------------------------------------------------------
-VENDORS = [
-    (r"googletagmanager\.com/gtm\.js|GTM-[A-Z0-9]{4,}", "Google Tag Manager", "tag-manager",
-     "Container that loads other tags", "None directly"),
-    (r"googletagmanager\.com/gtag/js|gtag\(|G-[A-Z0-9]{8,}", "Google Analytics 4", "analytics",
-     "Site analytics", "IP address, device and browser, pages viewed, events"),
-    (r"google-analytics\.com/(analytics|ga)\.js|UA-\d{4,}-\d+", "Google Analytics (Universal)",
-     "analytics", "Site analytics (legacy)", "IP address, device, pages viewed"),
-    (r"googleadservices\.com|googlesyndication\.com|doubleclick\.net|AW-\d{6,}",
-     "Google Ads / DoubleClick", "advertising", "Conversion tracking and remarketing",
-     "Page views, conversions, advertising identifiers"),
-    (r"connect\.facebook\.net|fbq\(|facebook\.com/tr", "Meta Pixel", "advertising",
-     "Conversion tracking and audience building",
-     "Page views, events, sometimes hashed email or phone"),
-    (r"analytics\.tiktok\.com|ttq\.", "TikTok Pixel", "advertising", "Conversion tracking",
-     "Page views, events"),
-    (r"snap\.licdn\.com|linkedin\.com/px|_linkedin_partner_id", "LinkedIn Insight Tag",
-     "advertising", "Conversion tracking and audiences", "Page views, professional profile match"),
-    (r"static\.ads-twitter\.com|analytics\.twitter\.com", "X (Twitter) Pixel", "advertising",
-     "Conversion tracking", "Page views, events"),
-    (r"sc-static\.net|tr\.snapchat\.com", "Snap Pixel", "advertising", "Conversion tracking",
-     "Page views, events"),
-    (r"pinterest\.com/ct|pintrk\(", "Pinterest Tag", "advertising", "Conversion tracking",
-     "Page views, events"),
-    (r"clarity\.ms", "Microsoft Clarity", "session-recording", "Session replay and heatmaps",
-     "Mouse movement, clicks, scrolling, page content"),
-    (r"static\.hotjar\.com|hotjar\.com/c/hotjar", "Hotjar", "session-recording",
-     "Session replay, heatmaps, surveys", "Mouse movement, clicks, scrolling, form interaction"),
-    (r"fullstory\.com/s/fs\.js|FS\.identify", "FullStory", "session-recording",
-     "Session replay", "Full interaction capture"),
-    (r"mouseflow\.com|luckyorange\.com|smartlook\.com|inspectlet\.com",
-     "Session recording tool", "session-recording", "Session replay", "Interaction capture"),
-    (r"js\.stripe\.com|stripe\.com/v3", "Stripe", "payments", "Payment processing",
-     "Card and billing details (handled by Stripe, not stored by the site)"),
-    (r"paypal\.com/sdk|paypalobjects\.com", "PayPal", "payments", "Payment processing",
-     "Payment and billing details"),
-    (r"squareup\.com|squarecdn\.com", "Square", "payments", "Payments and/or booking",
-     "Payment details, appointment details"),
-    (r"checkout\.shopify\.com|cdn\.shopify\.com|shopify\.com/s/files", "Shopify", "platform",
-     "E-commerce platform", "Orders, customer records, browsing"),
-    (r"js\.braintreegateway\.com", "Braintree", "payments", "Payment processing", "Payment details"),
-    (r"assets\.calendly\.com|calendly\.com/assets", "Calendly", "booking", "Appointment scheduling",
-     "Name, email, chosen time, any intake answers"),
-    (r"acuityscheduling\.com|squarespacescheduling\.com", "Acuity Scheduling", "booking",
-     "Appointment scheduling", "Name, email, phone, appointment details"),
-    (r"mindbodyonline\.com|mindbody\.io", "Mindbody", "booking",
-     "Class and appointment booking", "Name, contact details, bookings, sometimes health intake"),
-    (r"vagaro\.com", "Vagaro", "booking", "Salon/spa booking", "Contact details, appointments"),
-    (r"housecallpro\.com|getjobber\.com|servicetitan\.com", "Field service booking",
-     "booking", "Job scheduling and estimates", "Contact details, address, job details"),
-    (r"opentable\.com|resy\.com|sevenrooms\.com", "Reservation platform", "booking",
-     "Restaurant reservations", "Name, contact details, party details"),
-    (r"toasttab\.com|olo\.com|chownow\.com|slicelife\.com", "Online ordering platform",
-     "ordering", "Online food ordering", "Order, contact, payment, delivery address"),
-    (r"embed\.tawk\.to|tawk\.to", "Tawk.to", "chat", "Live chat",
-     "Chat transcripts, contact details, page context"),
-    (r"widget\.intercom\.io|intercomcdn", "Intercom", "chat", "Live chat and messaging",
-     "Chat transcripts, contact details, usage"),
-    (r"js\.driftt\.com|drift\.com", "Drift", "chat", "Live chat", "Chat transcripts, contact details"),
-    (r"podium\.com", "Podium", "chat", "Webchat and SMS", "Contact details, message content"),
-    (r"crisp\.chat|tidio\.co|livechatinc\.com|zdassets\.com|zendesk\.com",
-     "Live chat / support widget", "chat", "Live chat and support",
-     "Chat transcripts, contact details"),
-    (r"chimpstatic\.com|list-manage\.com|mailchimp\.com", "Mailchimp", "email-marketing",
-     "Email marketing", "Email address, name, engagement"),
-    (r"klaviyo\.com|static\.klaviyo", "Klaviyo", "email-marketing", "Email and SMS marketing",
-     "Email, phone, browsing and purchase behaviour"),
-    (r"constantcontact\.com|ctctcdn\.com", "Constant Contact", "email-marketing",
-     "Email marketing", "Email address, engagement"),
-    (r"convertkit\.com|activehosted\.com|activecampaign\.com|hs-scripts\.com|hsforms\.net",
-     "Marketing automation / CRM", "crm", "Marketing automation and CRM",
-     "Contact details, behaviour, lifecycle data"),
-    (r"js\.hs-analytics\.net|hubspot\.com", "HubSpot", "crm", "CRM and marketing automation",
-     "Contact details, page views, form submissions"),
-    (r"google\.com/recaptcha|gstatic\.com/recaptcha", "Google reCAPTCHA", "security",
-     "Bot protection", "IP address, interaction signals, device data"),
-    (r"hcaptcha\.com", "hCaptcha", "security", "Bot protection", "IP address, interaction signals"),
-    (r"challenges\.cloudflare\.com/turnstile", "Cloudflare Turnstile", "security",
-     "Bot protection", "IP address, interaction signals"),
-    (r"fonts\.googleapis\.com|fonts\.gstatic\.com", "Google Fonts (CDN)", "fonts",
-     "Web fonts loaded from Google", "IP address"),
-    (r"use\.typekit\.net|use\.fontawesome\.com|kit\.fontawesome\.com", "Font/icon CDN", "fonts",
-     "Web fonts and icons", "IP address"),
-    (r"youtube\.com/embed|youtube-nocookie\.com|ytimg\.com", "YouTube embed", "media",
-     "Embedded video", "IP address, viewing activity"),
-    (r"player\.vimeo\.com|vimeocdn\.com", "Vimeo embed", "media", "Embedded video",
-     "IP address, viewing activity"),
-    (r"wistia\.(com|net)", "Wistia", "media", "Embedded video", "IP address, viewing activity"),
-    (r"maps\.googleapis\.com|maps\.google\.com|google\.com/maps/embed", "Google Maps", "maps",
-     "Embedded map", "IP address, location context"),
-    (r"birdeye\.com|reviews\.io|trustpilot\.com|yelp\.com/embed|elfsight\.com",
-     "Reviews widget", "reviews", "Displays third-party reviews", "Page context, visitor identifiers"),
-    (r"accessibe\.com|acsbapp\.com", "accessiBe overlay", "a11y-overlay",
-     "Accessibility overlay widget", "Browsing behaviour; sets its own cookies"),
-    (r"userway\.org|userway\.com", "UserWay overlay", "a11y-overlay",
-     "Accessibility overlay widget", "Browsing behaviour"),
-    (r"audioeye\.com|ae-cdn", "AudioEye overlay", "a11y-overlay",
-     "Accessibility overlay widget", "Browsing behaviour"),
-    (r"equalweb\.com|nagich\.co", "EqualWeb overlay", "a11y-overlay",
-     "Accessibility overlay widget", "Browsing behaviour"),
-    (r"cookiebot\.com|cookielaw\.org|onetrust\.com|termly\.io|iubenda\.com|osano\.com|"
-     r"cookieyes\.com|complianz|usercentrics\.eu|quantcast\.mgr\.consensu",
-     "Consent management platform", "cmp", "Cookie consent banner",
-     "Consent choices, visitor identifier"),
-    (r"wp-content|wp-includes", "WordPress", "platform", "CMS", "Site content and users"),
-    (r"static\.parastorage\.com|wixstatic\.com|wix\.com", "Wix", "platform", "Website platform",
-     "Site content, form submissions, visitor analytics"),
-    (r"squarespace\.com|sqspcdn\.com|static1\.squarespace", "Squarespace", "platform",
-     "Website platform", "Site content, form submissions, visitor analytics"),
-    (r"webflow\.com|website-files\.com", "Webflow", "platform", "Website platform",
-     "Site content, form submissions"),
-    (r"godaddy\.com/website|img1\.wsimg\.com", "GoDaddy Website Builder", "platform",
-     "Website platform", "Site content, form submissions"),
-    (r"cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|code\.jquery\.com",
-     "JavaScript CDN", "cdn", "Serves libraries", "IP address"),
-    (r"twilio\.com|ez-texting|attentivemobile\.com|smsbump", "SMS platform", "sms",
-     "Text messaging", "Phone number, message content"),
-]
+# --------------------------------------------------------------------------
+# Vendor signatures
+# --------------------------------------------------------------------------
+# Signatures live in data/vendors.json rather than in this file so that adding
+# one needs no Python, and so each entry can carry a `verified` date. A stale
+# signature fails *silently* - a vendor changes domains, detection stops, and the
+# site simply looks cleaner than it is - which is the one failure mode here that
+# nothing else in the system would ever surface.
+VENDORS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            os.pardir, "data", "vendors.json")
+
+REQUIRED_VENDOR_FIELDS = ("id", "name", "category", "purpose", "data_received", "patterns")
+KNOWN_CATEGORIES = {
+    "analytics", "advertising", "session-recording", "payments", "booking", "ordering",
+    "chat", "email-marketing", "crm", "sms", "security", "fonts", "media", "maps",
+    "reviews", "cmp", "a11y-overlay", "platform", "tag-manager", "cdn",
+}
+
+
+class VendorDataError(RuntimeError):
+    """data/vendors.json is missing or malformed."""
+
+
+def load_vendors(path: str = VENDORS_PATH) -> tuple[list[dict], list[str]]:
+    """Load and validate vendor signatures. Returns (vendors, warnings).
+
+    Validation is strict and errors are fatal: running with a silently-empty
+    signature list would report every site as free of third-party tracking,
+    which is worse than not running at all.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except FileNotFoundError as e:
+        raise VendorDataError(
+            f"vendor signature file not found: {os.path.normpath(path)}\n"
+            "Expected data/vendors.json beside scripts/. Is the checkout "
+            "complete?") from e
+    except json.JSONDecodeError as e:
+        raise VendorDataError(f"{path} is not valid JSON (line {e.lineno}): {e.msg}") from e
+
+    vendors = doc.get("vendors")
+    if not isinstance(vendors, list) or not vendors:
+        raise VendorDataError(f"{path} contains no vendors")
+
+    warnings: list[str] = []
+    seen_ids = set()
+    for i, v in enumerate(vendors):
+        where = f"vendors[{i}] ({v.get('name', 'unnamed')})"
+        missing = [f for f in REQUIRED_VENDOR_FIELDS if not v.get(f)]
+        if missing:
+            raise VendorDataError(f"{where} is missing required field(s): {', '.join(missing)}")
+        if v["id"] in seen_ids:
+            raise VendorDataError(f"{where} has a duplicate id: {v['id']}")
+        seen_ids.add(v["id"])
+        if v["category"] not in KNOWN_CATEGORIES:
+            raise VendorDataError(
+                f"{where} has unknown category {v['category']!r}. "
+                f"Known: {', '.join(sorted(KNOWN_CATEGORIES))}")
+        for pat in v["patterns"]:
+            try:
+                re.compile(pat)
+            except re.error as e:
+                raise VendorDataError(f"{where} has an invalid pattern {pat!r}: {e}") from e
+
+    reviewed = doc.get("last_reviewed")
+    stale_after = doc.get("stale_after_days", 365)
+    if reviewed:
+        age = staleness_days(reviewed)
+        if age is not None and age > stale_after:
+            warnings.append(
+                f"vendor signatures were last reviewed {reviewed} ({age} days ago). "
+                "Vendors change domains, and an out-of-date signature makes a site look "
+                "cleaner than it is. See CONTRIBUTING.md.")
+    return vendors, warnings
+
 
 LEGAL_PATTERNS = {
     "privacy": r"privacy[-_ ]?(policy|notice|statement)?|datenschutz|politica.{0,3}privacidad",
@@ -264,7 +229,7 @@ def validate_url(url: str, allow_private: bool = False) -> None:
         infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80),
                                    proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
-        raise UnsafeURL(f"cannot resolve {host}: {e}")
+        raise UnsafeURL(f"cannot resolve {host}: {e}") from e
     for info in infos:
         try:
             ip = ipaddress.ip_address(info[4][0])
@@ -415,7 +380,7 @@ class Fetcher:
             self.errors.append(f"unsafe redirect from {url}: {e}")
         except socket.timeout:
             self.errors.append(f"timed out after {self.timeout}s: {url}")
-        except Exception as e:  # noqa: BLE001 - network surfaces many exception types
+        except Exception as e:
             self.errors.append(f"{type(e).__name__} for {url}: {e}")
         return None
 
@@ -653,10 +618,10 @@ class PageParser(HTMLParser):
 
 def parse_page(html: str) -> PageParser:
     p = PageParser()
-    try:
+    # html.parser raises on a handful of malformed constructs; a partial parse is
+    # far more useful here than no parse, since the input is a stranger's website.
+    with contextlib.suppress(Exception):
         p.feed(html)
-    except Exception:
-        pass
     p.close_all()
     return p
 
@@ -668,20 +633,38 @@ def visible_text(p: PageParser) -> str:
 # --------------------------------------------------------------------------
 # Detection
 # --------------------------------------------------------------------------
-# Compiled once at import: detection runs ~55 patterns per page, and a batch run
-# does this for every page of every site.
-_COMPILED_VENDORS = [(re.compile(pat, re.I), name, cat, purpose, data)
-                     for pat, name, cat, purpose, data in VENDORS]
+# Compiled once, lazily, then cached: detection runs ~58 patterns per page, and a
+# batch run does this for every page of every site.
+_COMPILED_VENDORS: list[tuple] | None = None
+VENDOR_WARNINGS: list[str] = []
+
+
+def compiled_vendors() -> list[tuple]:
+    global _COMPILED_VENDORS
+    if _COMPILED_VENDORS is None:
+        vendors, warnings = load_vendors()
+        VENDOR_WARNINGS[:] = warnings
+        _COMPILED_VENDORS = [
+            (re.compile("|".join(v["patterns"]), re.I), v) for v in vendors
+        ]
+    return _COMPILED_VENDORS
 
 
 def detect_vendors(html: str, p: PageParser) -> list[dict]:
     haystack = "\n".join(p.scripts + p.stylesheets + p.inline_js +
                          [i["src"] for i in p.iframes]) + "\n" + html[:MAX_SCAN_CHARS]
     found: dict[str, dict] = {}
-    for rx, name, cat, purpose, data in _COMPILED_VENDORS:
-        if name not in found and rx.search(haystack):
-            found[name] = {
-                "vendor": name, "category": cat, "purpose": purpose, "data_received": data,
+    for rx, v in compiled_vendors():
+        if v["name"] not in found and rx.search(haystack):
+            found[v["name"]] = {
+                "vendor": v["name"],
+                "category": v["category"],
+                "purpose": v["purpose"],
+                "data_received": v["data_received"],
+                # Category labels ("Live chat / support widget") are not product
+                # names, so a policy cannot be faulted for not naming them.
+                "generic_name": bool(v.get("generic_name")),
+                **({"privacy_policy": v["privacy_policy"]} if v.get("privacy_policy") else {}),
             }
     return sorted(found.values(), key=lambda v: (v["category"], v["vendor"]))
 
@@ -837,14 +820,14 @@ def a11y_check(p: PageParser, html: str, url: str, vendors: list[dict] | None = 
             [(i["name"] or i["id"] or i["placeholder"] or i["type"])[:40] for i in unlabeled[:8]],
             len(unlabeled))
 
-    nameless = [l for l in p.links if not l["name"] and l.get("aria_hidden") != "true"
-                and (l.get("button") or l.get("href"))]
+    nameless = [c for c in p.links if not c["name"] and c.get("aria_hidden") != "true"
+                and (c.get("button") or c.get("href"))]
     if nameless:
         add("critical", "4.1.2 / 2.4.4", "control-name",
             f"{len(nameless)} link(s) or button(s) have no accessible name — usually icon-only "
             "controls. A screen reader announces them as just 'link' or 'button'.",
             count=len(nameless))
-    generic = [l for l in p.links if l["name"] and GENERIC_LINK_TEXT.match(l["name"].strip())]
+    generic = [c for c in p.links if c["name"] and GENERIC_LINK_TEXT.match(c["name"].strip())]
     if len(generic) >= 3:
         add("moderate", "2.4.4", "link-text-generic",
             f"{len(generic)} link(s) use non-descriptive text like 'read more' or 'click here'.",
@@ -898,16 +881,24 @@ def a11y_check(p: PageParser, html: str, url: str, vendors: list[dict] | None = 
             "CSS removes the focus outline without an obvious replacement, so keyboard users "
             "may not be able to see where they are.")
 
+    # Collect every failing pair rather than stopping at the first. Reporting one
+    # issue whether a stylesheet has one bad pair or forty understates the work
+    # involved, and made the `count` field say something untrue.
+    contrast_failures: list[str] = []
     for rule in re.findall(r"\{([^}]{0,400})\}", css):
         fg = re.search(r"(?<!-)\bcolor\s*:\s*(#[0-9a-fA-F]{3,6})", rule)
         bg = re.search(r"background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,6})", rule)
         if fg and bg:
             ratio = contrast_ratio(fg.group(1), bg.group(1))
             if 0 < ratio < 4.5:
-                add("serious", "1.4.3", "contrast",
-                    f"Text colour {fg.group(1)} on {bg.group(1)} has a contrast ratio of "
-                    f"{ratio}:1, below the 4.5:1 minimum for normal text.")
-                break
+                pair = f"{fg.group(1)} on {bg.group(1)} = {ratio}:1"
+                if pair not in contrast_failures:
+                    contrast_failures.append(pair)
+    if contrast_failures:
+        add("serious", "1.4.3", "contrast",
+            f"{len(contrast_failures)} declared colour pair(s) fall below the 4.5:1 minimum "
+            "for normal text.",
+            contrast_failures[:8], len(contrast_failures))
 
     if vendors is None:
         vendors = detect_vendors(html, p)
@@ -960,18 +951,13 @@ def find_legal_links(p: PageParser, base: str) -> dict[str, list[str]]:
 def vendor_tokens(vendor: str) -> list[str]:
     """Words that would appear in a policy that names this vendor.
 
-    "Google Analytics 4" is disclosed by "Google Analytics"; "Consent management
-    platform" is a category label rather than a product and cannot be matched at
-    all, so it yields nothing and is skipped by the caller.
+    "Google Analytics 4" is disclosed by a policy saying "Google Analytics", so
+    the trailing version number must not be required. Entries flagged
+    `generic_name` in vendors.json are category labels rather than products and
+    are excluded by the caller before this is reached.
     """
-    generic = {"platform", "tool", "widget", "overlay", "tag", "manager", "cdn",
-               "session", "recording", "reviews", "embed", "live", "chat", "support",
-               "marketing", "automation", "field", "service", "booking", "online",
-               "ordering", "reservation", "javascript", "font", "icon", "sms",
-               "consent", "management", "accessibility", "builder", "website"}
     words = [w for w in re.split(r"[^A-Za-z0-9]+", vendor) if w]
-    core = [w for w in words if w.lower() not in generic and len(w) > 2]
-    return core
+    return [w for w in words if len(w) > 2 and not w.isdigit()]
 
 
 def analyse_legal_page(kind: str, url: str, html: str, site_names: list[str],
@@ -992,7 +978,9 @@ def analyse_legal_page(kind: str, url: str, html: str, site_names: list[str],
     # a false accusation, and the single most damaging kind of error this tool
     # can make in a report sent to a stranger.
     for v in (vendors or []):
-        if v.get("category") in ("tag-manager", "cdn", "platform"):
+        # Tag managers, CDNs and the site platform itself are infrastructure a
+        # policy is not expected to enumerate by name.
+        if v.get("category") in ("tag-manager", "cdn", "platform") or v.get("generic_name"):
             continue
         tokens = vendor_tokens(v.get("vendor", ""))
         if not tokens:
@@ -1066,19 +1054,28 @@ def analyse_legal_page(kind: str, url: str, html: str, site_names: list[str],
     return rec
 
 
+def staleness_days(datestr: str | None) -> int | None:
+    """Whole days since an ISO-8601 date, or None if it cannot be parsed."""
+    if not datestr:
+        return None
+    try:
+        d = datetime.datetime.strptime(str(datestr).strip(), "%Y-%m-%d")
+    except ValueError:
+        return None
+    return (datetime.datetime.now() - d).days
+
+
 def staleness_years(datestr: str | None) -> float | None:
     if not datestr:
         return None
     for fmt in ("%B %d, %Y", "%B %d %Y", "%m/%d/%Y", "%m-%d-%Y", "%Y-%m-%d", "%m/%d/%y"):
         try:
-            import datetime
             d = datetime.datetime.strptime(datestr.strip(), fmt)
             return round((datetime.datetime.now() - d).days / 365.25, 1)
         except ValueError:
             continue
     m = re.search(r"(19|20)\d{2}", datestr)
     if m:
-        import datetime
         return round(datetime.datetime.now().year - int(m.group(0)), 1)
     return None
 
@@ -1226,7 +1223,7 @@ def consistency_findings(result: dict) -> list[dict]:
 
     if any(v["category"] == "a11y-overlay" for v in vendors):
         f("high", "Accessibility overlay in use",
-          f"{[v['vendor'] for v in vendors if v['category']=='a11y-overlay'][0]} is installed.",
+          f"{next(v['vendor'] for v in vendors if v['category'] == 'a11y-overlay')} is installed.",
           "Overlays do not change the underlying HTML that assistive technology reads. In 2025, "
           "1,416 businesses running an overlay were sued anyway. The widget also typically sets "
           "its own cookies, which then needs disclosing.",
@@ -1263,18 +1260,20 @@ def score(result: dict) -> dict:
         t = pages["terms"]
         terms += 6
         terms += 6 if not (t["placeholders"] or t["foreign_company_names"]) else 0
+        # Score the risk-allocation clauses proportionally. A flat "3 out of 7 for
+        # trying" gave a terms page containing none of them 17/25, which reads as
+        # a passing grade for a document that allocates no risk at all.
         c = t["claims"]
-        terms += 7 if (c["has_liability_limit"] and c["has_warranty_disclaimer"]
-                       and c["has_governing_law"]) else 3
+        present = sum(1 for k in ("has_liability_limit", "has_warranty_disclaimer",
+                                  "has_governing_law") if c[k])
+        terms += round(7 * present / 3)
         terms += 6 if result.get("has_assent_checkbox") else 2
 
     counts = a11y.get("counts", {})
     acc = 25
     acc -= min(8, counts.get("critical", 0) * 4)
     acc -= min(9, counts.get("serious", 0) * 3)
-    if "accessibility" not in pages:
-        acc -= 4
-    elif pages["accessibility"]["claims"]["claims_full_conformance"] and a11y.get("blocking"):
+    if "accessibility" not in pages or (pages["accessibility"]["claims"]["claims_full_conformance"] and a11y.get("blocking")):
         acc -= 4
     if any(v["category"] == "a11y-overlay" for v in result.get("third_parties", [])):
         acc -= 4
@@ -1290,8 +1289,33 @@ def score(result: dict) -> dict:
     total = round(privacy + terms + acc + hyg)
     band = ("Critical" if total < 40 else "Poor" if total < 60 else
             "Needs work" if total < 75 else "Solid" if total < 90 else "Strong")
-    return {"privacy": round(privacy), "terms": round(terms), "accessibility": round(acc),
-            "consistency_hygiene": round(hyg), "total": total, "band": band}
+    return {
+        "privacy": round(privacy), "terms": round(terms), "accessibility": round(acc),
+        "consistency_hygiene": round(hyg), "total": total, "band": band,
+        # The number looks more precise than it is. Two sites at 61 and 74 are
+        # not meaningfully different, but a prospect list sorted by total implies
+        # they are - so ship the rubric and the caveat alongside the number and
+        # lead with the band in anything a client reads.
+        "precision_note": (
+            "Bands are meaningful; individual points are not. Treat a difference of "
+            "fewer than about 10 points as noise, and read the findings rather than "
+            "the total."),
+        "rubric": {
+            "privacy (25)": "6 exists and is linked · 6 describes this business · "
+                            "7 discloses every tracker found · 6 retention, contacts, "
+                            "updated within 24 months",
+            "terms (25)": "6 exists and is linked · 6 describes this business · "
+                          "7 pro-rated across liability limit, warranty disclaimer, "
+                          "governing law · 6 assent mechanism",
+            "accessibility (25)": "starts at 25; up to −8 critical, −9 serious, "
+                                  "−4 no statement or a contradicted claim, −4 overlay in use",
+            "consistency (25)": "starts at 25; −8 trackers with no consent mechanism, "
+                                "−5 placeholder text, −6 no working contact route, "
+                                "−3 per critical finding",
+        },
+        "bands": {"Critical": "0-39", "Poor": "40-59", "Needs work": "60-74",
+                  "Solid": "75-89", "Strong": "90-100"},
+    }
 
 
 # --------------------------------------------------------------------------
@@ -1401,16 +1425,49 @@ def scan_url(url: str, fetcher: Fetcher, max_pages: int, audit: bool,
     result["conversion_path_accessibility"] = extra_a11y[:3]
     result["legal_links_found"] = legal_links
 
+    # Fetch every candidate URL for a kind, not just the first. Larger sites split
+    # privacy across a hub page and sub-pages, and reading only the hub made the
+    # scanner report properly-disclosed vendors as undisclosed - exactly the class
+    # of false accusation this tool must not make.
     analysed = []
     for kind, urls in legal_links.items():
-        if kind in ("donotsell",):
+        if kind == "donotsell":
             continue
-        got3 = fetcher.get(urls[0])
-        if not got3:
-            analysed.append({"kind": kind, "url": urls[0], "error": "could not fetch (broken link?)"})
+        pages_for_kind = []
+        for u in urls[:MAX_LEGAL_PAGES_PER_KIND]:
+            got3 = fetcher.get(u)
+            if not got3:
+                continue
+            h3, _, f3 = got3
+            pages_for_kind.append((f3, h3))
+        if not pages_for_kind:
+            analysed.append({"kind": kind, "url": urls[0],
+                             "error": "could not fetch (broken link?)"})
             continue
-        h3, _, f3 = got3
-        analysed.append(analyse_legal_page(kind, f3, h3, site_names, result["third_parties"]))
+        primary_url, primary_html = pages_for_kind[0]
+        rec = analyse_legal_page(kind, primary_url, primary_html, site_names,
+                                 result["third_parties"])
+        # Disclosure is judged across the whole document set: a vendor named on
+        # any of the linked policy pages is disclosed.
+        if len(pages_for_kind) > 1:
+            rec["also_read"] = [u for u, _ in pages_for_kind[1:]]
+            for extra_url, extra_html in pages_for_kind[1:]:
+                extra = analyse_legal_page(kind, extra_url, extra_html, site_names,
+                                           result["third_parties"])
+                rec["word_count"] += extra["word_count"]
+                for name in extra["vendors_named"]:
+                    if name in rec["vendors_missing"]:
+                        rec["vendors_missing"].remove(name)
+                    if name not in rec["vendors_named"]:
+                        rec["vendors_named"].append(name)
+                for key, value in extra["claims"].items():
+                    rec["claims"][key] = rec["claims"][key] or value
+                if not rec["last_updated"]:
+                    rec["last_updated"] = extra["last_updated"]
+                for email in extra["contacts"]["emails"]:
+                    if email not in rec["contacts"]["emails"]:
+                        rec["contacts"]["emails"].append(email)
+        analysed.append(rec)
     result["legal_pages"] = analysed
     result["has_do_not_sell_link"] = "donotsell" in legal_links
 
@@ -1589,6 +1646,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ignore-robots", action="store_true",
                     help="ignore robots.txt. Only for sites you own or have permission "
                          "to test.")
+    ap.add_argument("--workers", type=int, default=DEFAULT_BATCH_WORKERS, metavar="N",
+                    help=f"with --batch: sites scanned in parallel (default "
+                         f"{DEFAULT_BATCH_WORKERS}). The per-host delay is unaffected — "
+                         f"concurrency is across sites, never against one.")
     ap.add_argument("--allow-private", action="store_true",
                     help="permit loopback and private-network addresses. Local development "
                          "only; this disables the SSRF guard.")
@@ -1602,6 +1663,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.delay < 0:
         ap.error("--delay cannot be negative")
+    if args.workers < 1:
+        ap.error("--workers must be at least 1")
+
+    # Surfaced once, before any scanning, because a stale signature file fails
+    # silently: sites simply look cleaner than they are.
+    try:
+        for warning in load_vendors()[1]:
+            print(f"warning: {warning}", file=sys.stderr)
+    except VendorDataError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
     def new_fetcher(delay: float) -> Fetcher:
         return Fetcher(delay=delay, respect_robots=not args.ignore_robots,
@@ -1629,22 +1701,35 @@ def main(argv: list[str] | None = None) -> int:
         rows: list[dict] = []
         payload = {"scanned_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                    "scanner_version": __version__, "sites": rows}
-        for idx, u in enumerate(urls, 1):
-            print(f"[{idx}/{len(urls)}] scanning {u} …", file=sys.stderr)
+
+        def scan_one(u: str) -> dict:
+            # Each site gets its own Fetcher, so the politeness delay stays
+            # per-host: concurrency runs across different sites, never against
+            # one. Scanning 500 prospects serially took over an hour; the whole
+            # point of batch mode is triage, and triage that slow does not happen.
             try:
-                r = scan_url(u, new_fetcher(max(args.delay, 1.0)), args.max_pages,
-                             True, args.a11y_only)
-            except KeyboardInterrupt:
-                print("interrupted; keeping results collected so far", file=sys.stderr)
-                break
-            except Exception as e:  # noqa: BLE001
-                # One malformed site must not destroy a long batch run.
-                r = {"url": u, "error": f"{type(e).__name__}: {e}"}
-            rows.append(r)
-            print(summarise(r), file=sys.stderr)
-            # Checkpoint after every site so a crash or Ctrl-C keeps the work.
-            if args.out:
-                write_json(payload, args.out)
+                return scan_url(u, new_fetcher(max(args.delay, 1.0)), args.max_pages,
+                                args.audit or True, args.a11y_only)
+            except Exception as e:
+                return {"url": u, "error": f"{type(e).__name__}: {e}"}
+
+        workers = max(1, min(args.workers, len(urls)))
+        done = 0
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                futures = {pool.submit(scan_one, u): u for u in urls}
+                for fut in concurrent.futures.as_completed(futures):
+                    done += 1
+                    r = fut.result()
+                    rows.append(r)
+                    print(f"[{done}/{len(urls)}] {futures[fut]}", file=sys.stderr)
+                    print(summarise(r), file=sys.stderr)
+                    # Checkpoint as results land so a crash or Ctrl-C keeps the work.
+                    if args.out:
+                        write_json(payload, args.out)
+        except KeyboardInterrupt:
+            print(f"\ninterrupted after {done}/{len(urls)}; keeping results so far",
+                  file=sys.stderr)
         rows.sort(key=lambda r: (r.get("score") or {}).get("total", 999))
     else:
         payload = scan_url(args.url, new_fetcher(args.delay), args.max_pages,

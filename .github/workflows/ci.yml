@@ -86,6 +86,28 @@ jobs:
           print("scripts/ imports stdlib only")
           PY
 
+  vendor-data:
+    name: vendor signatures valid and current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate data/vendors.json
+        # A malformed or silently-empty signature file would report every site as
+        # free of third-party tracking, which is worse than not running at all.
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          import scan_site as s
+          vendors, warnings = s.load_vendors()
+          print(f"{len(vendors)} signatures valid")
+          for w in warnings:
+              print(f"::warning::{w}")
+          PY
+
   smoke:
     name: end-to-end on the example fixture
     runs-on: ubuntu-latest

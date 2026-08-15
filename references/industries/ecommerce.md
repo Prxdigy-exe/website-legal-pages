@@ -13,7 +13,7 @@
 - Sales tax and economic nexus.
 - Warranty (express, and what's disclaimed), product recalls.
 - Product images are representative; color varies by display.
-- Subscriptions: see auto-renewal in `law-matrix.md`.
+- Subscriptions: see auto-renewal in `references/law/us-marketing.md`.
 - Gift cards, promo codes, one-per-customer limits, stacking rules.
 - **Reviews**: FTC rules prohibit fake reviews, undisclosed incentivized reviews, and
   suppressing genuine negative ones. Don't draft moderation language that permits it.

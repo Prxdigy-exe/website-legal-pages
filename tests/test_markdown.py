@@ -6,9 +6,8 @@ are marked REGRESSION with a note on what the failure looked like.
 
 import re
 
-import pytest
-
 import build_pages as bp
+import pytest
 
 
 # --------------------------------------------------------------------------
@@ -92,7 +91,7 @@ def test_emphasis_and_code():
 
 def test_link_containing_code_span():
     out = bp.inline("[the `terms` page](/terms.html)")
-    assert '<a href="/terms.html">the <code>terms</code> page</a>' == out
+    assert out == '<a href="/terms.html">the <code>terms</code> page</a>'
 
 
 # --------------------------------------------------------------------------
@@ -185,7 +184,7 @@ def test_unknown_tokens_are_left_alone():
 def test_title_split_keeps_hyphenated_names():
     """REGRESSION: splitting on a bare hyphen truncated 'Jean-Luc's Bakery' to
     'Jean' in every page header."""
-    split = lambda s: bp._TITLE_SPLIT_RE.split(s)[0].strip()  # noqa: E731
+    split = lambda s: bp._TITLE_SPLIT_RE.split(s)[0].strip()
     assert split("Jean-Luc's Bakery | Portland") == "Jean-Luc's Bakery"
     assert split("Coca-Cola") == "Coca-Cola"
     assert split("Maple Street Dental - Family Care") == "Maple Street Dental"
