@@ -10,12 +10,13 @@ a real business publishes. Contributions are held to that standard, not to a sty
 ```bash
 git clone https://github.com/Prxdigy-exe/website-legal-pages
 cd website-legal-pages
-python3 -m pip install -e ".[dev]"   # pytest + ruff; the skill itself needs neither
+python3 -m pip install pytest ruff   # dev tools only; the skill itself needs neither
 make check
 ```
 
 Python 3.9+. The scripts import nothing outside the standard library and that is a hard
-constraint — see [No dependencies](#no-dependencies).
+constraint — see [No dependencies](#no-dependencies). There is nothing to install for the
+tool itself; `pytest` and `ruff` are only for working on it.
 
 To use your checkout as the live skill: `make install` (symlinks it into `~/.claude/skills`).
 

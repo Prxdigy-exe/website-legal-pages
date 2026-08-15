@@ -36,7 +36,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[dev]"
+      # Installed directly rather than via `pip install -e .`: this repo is a
+      # skill directory, not a distributable package, and nothing under test
+      # imports from an installed location.
+      - run: python -m pip install pytest
       - name: Run tests
         run: python -m pytest tests -q
 

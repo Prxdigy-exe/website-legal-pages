@@ -13,6 +13,18 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "ruff>=0.5"]
 
+# This project is not a distributable package - it is a skill directory that
+# happens to contain scripts. Without this, setuptools' flat-layout discovery
+# tries to package data/, evals/, assets/ and references/ as Python modules and
+# `pip install -e ".[dev]"` fails outright, which is the first command a new
+# contributor runs.
+[tool.setuptools]
+py-modules = []
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project.urls]
 Homepage = "https://github.com/Prxdigy-exe/website-legal-pages"
 Issues = "https://github.com/Prxdigy-exe/website-legal-pages/issues"
